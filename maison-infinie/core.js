@@ -73,6 +73,11 @@ const TEXS = [
   ['worn_brick_path', 'Allée briques', 'Extérieur', 2, .9, 0],
   ['cobblestone_floor_01', 'Pavés', 'Extérieur', 2, .9, 0],
   ['wood_chips', 'Copeaux', 'Extérieur', 2, .95, 0],
+  ['bark_brown_02', 'Écorce de chêne', 'Écorces', .9, .95, 0],
+  ['pine_bark', 'Écorce de pin', 'Écorces', 1, .95, 0],
+  ['sakura_bark', 'Écorce de cerisier', 'Écorces', .7, .9, 0],
+  ['bark_willow', 'Écorce grise', 'Écorces', .9, .95, 0],
+  ['palm_tree_bark', 'Stipe de palmier', 'Écorces', 1.1, .95, 0],
   ['clay_roof_tiles', 'Tuiles terre cuite', 'Toiture', 2, .75, 0],
   ['grey_roof_tiles', 'Tuiles grises', 'Toiture', 2, .7, 0],
   ['roof_slates_02', 'Ardoises', 'Toiture', 2, .6, 0],
@@ -88,8 +93,8 @@ const PAINTS = ['#f4f1ea','#ffffff','#e9e4da','#d9d2c3','#c9bfae','#b5aa98','#8e
 const METALS = [['c:#c9a45c|0.28|1', 'Laiton'], ['c:#d9b36a|0.18|1', 'Or'], ['c:#b8734a|0.3|1', 'Cuivre'], ['c:#eeeeee|0.08|1', 'Chrome'],
   ['c:#b9bcbf|0.35|1', 'Acier brossé'], ['c:#1c1c1c|0.5|0.7', 'Noir mat'], ['c:#5a4632|0.4|1', 'Bronze'], ['c:#f2f2f0|0.45|0.3', 'Blanc laqué'],
   ['c:#3c4a3c|0.5|0.7', 'Vert anglais'], ['c:#7d8a96|0.4|1', 'Zinc'], ['t:metal_plate', 'Tôle'], ['t:rusty_metal', 'Corten']];
-const LEAFC = ['#4f7a3a', '#5d8a3e', '#3f6b34', '#6b9a46', '#7fa64e', '#2f5a2e', '#557d3b', '#86ad5a'];
-const AUTUMN = ['#c8642a', '#d98d2b', '#b5452b', '#e0b13c', '#9c3b25'];
+const LEAFC = ['#4f8a2e', '#5f9a32', '#3f7a2c', '#72a83a', '#86b840', '#3e7230', '#68a03a', '#94c04a'];
+const AUTUMN = ['#e0562a', '#f08a1e', '#d63a22', '#f4b02a', '#e86f1c'];
 const FLOWERC = ['#ff8fab', '#e94b6a', '#ffcf3f', '#ff8c3a', '#b07cf0', '#6a5acd', '#ff5a5a', '#86b6ff', '#d9467a', '#f2a23a'];
 
 // ---------- Chargement des textures ----------
@@ -181,21 +186,93 @@ function artTexture(seed) {
   });
 }
 const _atlas = [];
-function leafAtlas(petals) {
-  if (_atlas[petals]) return _atlas[petals];
-  return _atlas[petals] = canvasTex(512, 512, (g, w, h) => {
-    const r = rng(petals ? 77 : 31);
-    for (let i = 0; i < (petals ? 260 : 340); i++) {
-      const a = r() * TAU, d = Math.sqrt(r()) * .44 * w * (r() < .85 ? 1 : 1.1), x = w / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d;
-      const L = petals ? r.f(9, 16) : r.f(14, 30), W = L * (petals ? .9 : r.f(.38, .55)), sh = Math.floor(petals ? r.f(170, 255) : r.f(80, 215));
-      g.save(); g.translate(x, y); g.rotate(r() * TAU);
-      g.fillStyle = `rgb(${sh},${Math.min(255, sh + 8)},${Math.max(0, sh - 18)})`;
-      g.beginPath(); g.ellipse(0, 0, L, W, 0, 0, TAU); g.fill();
-      if (!petals) { g.strokeStyle = `rgba(0,0,0,.18)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); }
-      else { g.fillStyle = 'rgba(255,220,120,.9)'; g.beginPath(); g.arc(0, 0, 2.5, 0, TAU); g.fill(); }
+const WIND = { value: 0 };
+// Atlas 2×2 de rameaux feuillus dessinés en haute définition (gris neutre, teinté par le matériau)
+// type : 0 feuillu · 1 fleurs · 2 feuilles fines · 3 aiguilles
+function leafAtlas(type) {
+  type = +type || 0;
+  if (_atlas[type]) return _atlas[type];
+  const t = canvasTex(1024, 1024, (g, W, H) => {
+    const r = rng(31 + type * 101), C = 512;
+    const stemCol = (l = 1) => `rgb(${100 * l | 0},${86 * l | 0},${66 * l | 0})`;
+    function stem(x0, y0, x1, y1, bend, w0, w1) {
+      const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2; g.strokeStyle = stemCol(r.f(.8, 1)); g.lineCap = 'round';
+      const N = 12; for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N; const q = t => [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * my + t * t * y1]; const a = q(t0), b = q(t1); g.lineWidth = w0 + (w1 - w0) * t0; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+      return t => { const u = 1 - t; return [u * u * x0 + 2 * u * t * mx + t * t * x1, u * u * y0 + 2 * u * t * my + t * t * y1, Math.atan2(2 * u * (my - y0) + 2 * t * (y1 - my), 2 * u * (mx - x0) + 2 * t * (x1 - mx))]; };
+    }
+    function leaf(x, y, ang, L, Wd, lum, pointy) {
+      g.save(); g.translate(x, y); g.rotate(ang);
+      // pétiole
+      g.strokeStyle = stemCol(.9); g.lineWidth = Math.max(1.2, L * .025); g.beginPath(); g.moveTo(0, 0); g.lineTo(L * .12, 0); g.stroke(); g.translate(L * .1, 0);
+      const path = () => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * .2, -Wd * 1.05, L * (.62 + pointy * .1), -Wd * .9, L, 0); g.bezierCurveTo(L * (.62 + pointy * .1), Wd * .9, L * .2, Wd * 1.05, 0, 0); g.closePath(); };
+      const gr = g.createLinearGradient(0, -Wd, L * .3, Wd); const l = lum;
+      gr.addColorStop(0, `rgb(${Math.min(255, l * 1.08) | 0},${Math.min(255, l * 1.12) | 0},${l * .86 | 0})`); gr.addColorStop(1, `rgb(${l * .74 | 0},${l * .8 | 0},${l * .62 | 0})`);
+      path(); g.fillStyle = gr; g.fill();
+      g.save(); path(); g.clip();
+      g.strokeStyle = `rgba(255,255,225,${.32})`; g.lineWidth = Math.max(1, L * .018); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * .5, -Wd * .05, L * .96, 0); g.stroke();
+      g.strokeStyle = 'rgba(255,255,225,.16)'; g.lineWidth = Math.max(.8, L * .008);
+      for (let k = 1; k < 7; k++) { const px = L * k / 7.5; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(px, 0); g.quadraticCurveTo(px + L * .07, s * Wd * .45, px + L * .16, s * Wd * .85); g.stroke(); }); }
+      g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 0, L, Wd * 1.2); // moitié ombrée
+      g.restore();
+      path(); g.strokeStyle = 'rgba(30,30,20,.35)'; g.lineWidth = 1.1; g.stroke();
+      g.restore();
+    }
+    function flower(x, y, R, lum) {
+      const n = 5, a0 = r() * TAU;
+      for (let k = 0; k < n; k++) { g.save(); g.translate(x, y); g.rotate(a0 + k / n * TAU); const gr = g.createRadialGradient(R * .5, 0, 1, R * .5, 0, R * .6); gr.addColorStop(0, `rgb(${lum},${lum},${lum})`); gr.addColorStop(1, `rgb(${lum * .84 | 0},${lum * .82 | 0},${lum * .84 | 0})`); g.fillStyle = gr; g.beginPath(); g.ellipse(R * .52, 0, R * .55, R * .36, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; g.stroke(); g.restore(); }
+      g.fillStyle = 'rgb(200,150,70)'; g.beginPath(); g.arc(x, y, R * .18, 0, TAU); g.fill();
+      g.fillStyle = 'rgb(240,210,120)'; for (let k = 0; k < 6; k++) { const a = r() * TAU; g.beginPath(); g.arc(x + Math.cos(a) * R * .25, y + Math.sin(a) * R * .25, 1.6, 0, TAU); g.fill(); }
+    }
+    for (let cell = 0; cell < 4; cell++) {
+      const ox = (cell % 2) * C, oy = (cell >> 1) * C;
+      g.save(); g.beginPath(); g.rect(ox + 2, oy + 2, C - 4, C - 4); g.clip();
+      const bx = ox + C / 2, by = oy + C - 6;
+      if (type === 3) { // rameau de conifère
+        // silhouette pleine sous les aiguilles (reste visible de loin)
+        g.fillStyle = 'rgb(78,96,62)'; g.beginPath(); g.moveTo(bx, by); g.bezierCurveTo(ox + 40, oy + C * .55, ox + C * .25, oy + 40, bx, oy + 18); g.bezierCurveTo(ox + C * .75, oy + 40, ox + C - 40, oy + C * .55, bx, by); g.fill();
+        const f = stem(bx, by, bx + r.f(-30, 30), oy + 20, r.f(-25, 25), 6, 2);
+        for (let s = 0; s < 7; s++) { const t = .12 + s * .12, [x, y, a] = f(t), side = s % 2 ? 1 : -1, L2 = C * .32 * (1.1 - t * .6); const sub = stem(x, y, x + Math.cos(a + side * .9) * L2, y + Math.sin(a + side * .9) * L2, r.f(-10, 10), 3.2, 1.2);
+          for (let k = 0; k < 26; k++) { const [nx, ny, na] = sub(k / 26); [-1, 1].forEach(sd => { const l = r.f(130, 210); g.strokeStyle = `rgb(${l * .9 | 0},${l | 0},${l * .78 | 0})`; g.lineWidth = 4; g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + Math.cos(na + sd * 1.05) * 28, ny + Math.sin(na + sd * 1.05) * 28); g.stroke(); }); } }
+        for (let k = 0; k < 60; k++) { const [nx, ny, na] = f(.1 + k / 70); [-1, 1].forEach(sd => { const l = r.f(140, 215); g.strokeStyle = `rgb(${l * .9 | 0},${l | 0},${l * .78 | 0})`; g.lineWidth = 4.5; g.beginPath(); g.moveTo(nx, ny); g.lineTo(nx + Math.cos(na + sd * .9) * 34, ny + Math.sin(na + sd * .9) * 34); g.stroke(); }); }
+      } else if (type === 1) { // branche fleurie
+        const tw = []; for (let s = 0; s < 3; s++) tw.push(stem(bx + (s - 1) * 30, by, bx + (s - 1) * r.f(110, 170), oy + r.f(30, 90), r.f(-40, 40), 5, 1.5));
+        for (let k = 0; k < 75; k++) { const [x, y] = r.p(tw)(r.f(.15, 1)); flower(x + r.f(-30, 30), y + r.f(-30, 30), r.f(17, 27), Math.floor(r.f(205, 255))); }
+      } else { // rameaux feuillus
+        const narrow = type === 2, ns = narrow ? 3 : 3;
+        const items = [];
+        for (let s = 0; s < ns; s++) {
+          const ex = bx + (s - 1) * r.f(120, 170), ey = oy + r.f(25, 70) + (s === 1 ? 0 : 50);
+          const f = stem(bx + (s - 1) * 12, by, ex, ey, r.f(-35, 35), 5, 1.6);
+          const n = narrow ? 13 : 8;
+          for (let k = 0; k < n; k++) { const t = .2 + k / n * .82, [x, y, a] = f(Math.min(1, t)), side = k % 2 ? 1 : -1;
+            const L = narrow ? r.f(85, 125) : r.f(105, 150) * (1.05 - t * .25), Wd = narrow ? L * r.f(.12, .17) : L * r.f(.34, .44);
+            items.push([x, y, a + side * r.f(.55, 1.0), L, Wd, Math.floor(r.f(150, 228) * (narrow ? 1 : r.f(.85, 1.05))), narrow ? .9 : .4]); }
+          const [x, y, a] = f(1); items.push([x, y, a, narrow ? 100 : 120, narrow ? 15 : 46, 210, .5]);
+        }
+        items.sort(() => r() - .5).forEach(it => leaf(...it));
+      }
       g.restore();
     }
   });
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+  return _atlas[type] = t;
+}
+// Rameaux en cartes : un seul maillage par plante, normales « volume » (vers l'extérieur de la couronne)
+function cardsGeo(cards) { // cards: [cx,cy,cz, ux,uy,uz (axe du rameau), nx,ny,nz (face), size, onx,ony,onz (normale volume), cell]
+  const pos = new Float32Array(cards.length * 12), nor = new Float32Array(cards.length * 12), uv = new Float32Array(cards.length * 8), idx = [];
+  const U = new THREE.Vector3(), N = new THREE.Vector3(), S = new THREE.Vector3(), O = new THREE.Vector3();
+  cards.forEach((c, i) => {
+    U.set(c[3], c[4], c[5]).normalize(); N.set(c[6], c[7], c[8]); S.crossVectors(U, N).normalize(); N.crossVectors(S, U).normalize();
+    const s = c[9], h = s / 2; O.set(c[10], c[11], c[12]).normalize();
+    const cx = c[0], cy = c[1], cz = c[2];
+    const P4 = [[-h, 0], [h, 0], [h, s], [-h, s]];
+    const cu = (c[13] % 2) * .5, cv = (c[13] >> 1) * .5;
+    P4.forEach(([a, b], k) => { const j = i * 12 + k * 3; pos[j] = cx + S.x * a + U.x * b; pos[j + 1] = cy + S.y * a + U.y * b; pos[j + 2] = cz + S.z * a + U.z * b;
+      nor[j] = O.x; nor[j + 1] = O.y; nor[j + 2] = O.z;
+      uv[i * 8 + k * 2] = cu + (a / s + .5) * .5; uv[i * 8 + k * 2 + 1] = 1 - (cv + (1 - b / s) * .5); });
+    const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
 let _hedge;
 function hedgeTex() {
@@ -267,10 +344,26 @@ function getMat(key) {
     m.userData.bulb = 1; SHADEMATS.push(m);
   } else if (k === 'fire') {
     m = new THREE.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff5a00', emissiveIntensity: 2.2, roughness: 1 });
+  } else if (k === 'core') { // cœur de feuillage : mat, sans reflet du ciel
+    m = new THREE.MeshStandardMaterial({ color: a, roughness: 1, envMapIntensity: .15 });
   } else if (k === 'f') {
     m = new THREE.MeshStandardMaterial({ color: a, roughness: .85 });
   } else if (k === 'lc') {
-    m = new THREE.MeshStandardMaterial({ color: a, map: leafAtlas(b === 'p' ? 1 : 0), alphaTest: .5, alphaToCoverage: true, roughness: 1, side: THREE.DoubleSide, envMapIntensity: .45 });
+    m = new THREE.MeshStandardMaterial({ color: a, map: leafAtlas({ p: 1, n: 2, c: 3 }[b] || 0), alphaTest: .4, alphaToCoverage: true, roughness: .82, side: THREE.DoubleSide, envMapIntensity: .55 });
+    m.onBeforeCompile = sh => { // feuillage : normales de volume (pas d'inversion au dos) + léger vent + lumière traversante
+      sh.uniforms.uWind = WIND;
+      sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp = modelMatrix * vec4(transformed, 1.0); float sw = sin(uWind * 1.7 + wp.x * .7 + wp.z * .5) * .5 + sin(uWind * 2.9 + wp.y * 1.3) * .5;
+        transformed += vec3(sw * .035, sw * .012, cos(uWind * 1.3 + wp.x) * .025) * clamp(wp.y * .25, 0.0, 1.0);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `
+        // bords lissés : la couverture suit la pente de l'alpha (pas d'escaliers), et reste pleine de loin
+        vec2 tdx = dFdx(vUv * 1024.0), tdy = dFdy(vUv * 1024.0);
+        float mipL = max(0.0, 0.5 * log2(max(dot(tdx, tdx), dot(tdy, tdy))));
+        diffuseColor.a *= 1.0 + mipL * 0.22;
+        diffuseColor.a = clamp((diffuseColor.a - 0.4) / max(fwidth(diffuseColor.a), 0.0001) + 0.5, 0.0, 1.0);
+        if (diffuseColor.a < 0.01) discard;`).replace('normal = normal * faceDirection;', '').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .04;');
+    };
+    m.customProgramCacheKey = () => 'leafcard';
   } else if (k === 'hedge') {
     m = new THREE.MeshStandardMaterial({ color: a, map: hedgeTex(), roughness: .85 });
     m.normalMap = tex('lawn', 'n', .6); m.normalScale.set(1.4, 1.4);

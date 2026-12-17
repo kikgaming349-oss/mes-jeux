@@ -431,7 +431,7 @@ function perf(dt) { // si la machine peine en Ultra, on allège une fois, sans c
   if (pf.t > 5) { pf.done = true; if (fx.q === 'ultra' && pf.t / pf.n > .06) { fx.q = 'haute'; applyQuality(); toast('Qualité ajustée pour rester fluide (réglable dans Image)'); } }
 }
 function frame(now) {
-  GR.time.value = now / 1000;
+  GR.time.value = now / 1000; WIND.value = now / 1000;
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (ui.view === 'walk') {
     const sp = (walk.keys.shift ? 5 : 2.4) * dt, f = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw)), r = new THREE.Vector3(Math.cos(walk.yaw), 0, -Math.sin(walk.yaw)), K = walk.keys;

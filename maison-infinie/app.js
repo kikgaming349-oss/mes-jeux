@@ -74,7 +74,7 @@ function grassTex() {
   for (let i = 0; i < 150; i++) {
     const x = r.f(6, 250), h = r.f(110, 250), w = r.f(1.6, 3.4), bend = r.f(-30, 30), l = r.f(.7, 1.1);
     const gr = g.createLinearGradient(0, 256, 0, 256 - h);
-    gr.addColorStop(0, `rgb(${72 * l | 0},${98 * l | 0},${44 * l | 0})`); gr.addColorStop(.6, `rgb(${122 * l | 0},${152 * l | 0},${70 * l | 0})`); gr.addColorStop(1, `rgb(${168 * l | 0},${186 * l | 0},${98 * l | 0})`);
+    gr.addColorStop(0, `rgb(${80 * l | 0},${118 * l | 0},${36 * l | 0})`); gr.addColorStop(.6, `rgb(${134 * l | 0},${184 * l | 0},${52 * l | 0})`); gr.addColorStop(1, `rgb(${184 * l | 0},${218 * l | 0},${84 * l | 0})`);
     g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, 256); g.quadraticCurveTo(x - w * .5 + bend * .3, 256 - h * .6, x + bend, 256 - h); g.quadraticCurveTo(x + w * .5 + bend * .3, 256 - h * .6, x + w, 256); g.closePath(); g.fill();
   }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;

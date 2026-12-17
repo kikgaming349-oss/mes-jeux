@@ -93,7 +93,7 @@ const PAINTS = ['#f4f1ea','#ffffff','#e9e4da','#d9d2c3','#c9bfae','#b5aa98','#8e
 const METALS = [['c:#c9a45c|0.28|1', 'Laiton'], ['c:#d9b36a|0.18|1', 'Or'], ['c:#b8734a|0.3|1', 'Cuivre'], ['c:#eeeeee|0.08|1', 'Chrome'],
   ['c:#b9bcbf|0.35|1', 'Acier brossé'], ['c:#1c1c1c|0.5|0.7', 'Noir mat'], ['c:#5a4632|0.4|1', 'Bronze'], ['c:#f2f2f0|0.45|0.3', 'Blanc laqué'],
   ['c:#3c4a3c|0.5|0.7', 'Vert anglais'], ['c:#7d8a96|0.4|1', 'Zinc'], ['t:metal_plate', 'Tôle'], ['t:rusty_metal', 'Corten']];
-const LEAFC = ['#4f8a2e', '#5f9a32', '#3f7a2c', '#72a83a', '#86b840', '#3e7230', '#68a03a', '#94c04a'];
+const LEAFC = ['#4f9a2e', '#5fae36', '#3f8a2a', '#6cb83a', '#8cc63c', '#478f34', '#58a532', '#9fd046'];
 const AUTUMN = ['#e0562a', '#f08a1e', '#d63a22', '#f4b02a', '#e86f1c'];
 const FLOWERC = ['#ff8fab', '#e94b6a', '#ffcf3f', '#ff8c3a', '#b07cf0', '#6a5acd', '#ff5a5a', '#86b6ff', '#d9467a', '#f2a23a'];
 
@@ -259,7 +259,7 @@ function leafAtlas(type) {
 }
 // Rameaux en cartes : un seul maillage par plante, normales « volume » (vers l'extérieur de la couronne)
 function cardsGeo(cards) { // cards: [cx,cy,cz, ux,uy,uz (axe du rameau), nx,ny,nz (face), size, onx,ony,onz (normale volume), cell]
-  const pos = new Float32Array(cards.length * 12), nor = new Float32Array(cards.length * 12), uv = new Float32Array(cards.length * 8), idx = [];
+  const pos = new Float32Array(cards.length * 12), nor = new Float32Array(cards.length * 12), uv = new Float32Array(cards.length * 8), col = new Float32Array(cards.length * 12), idx = [];
   const U = new THREE.Vector3(), N = new THREE.Vector3(), S = new THREE.Vector3(), O = new THREE.Vector3();
   cards.forEach((c, i) => {
     U.set(c[3], c[4], c[5]).normalize(); N.set(c[6], c[7], c[8]); S.crossVectors(U, N).normalize(); N.crossVectors(S, U).normalize();
@@ -268,12 +268,14 @@ function cardsGeo(cards) { // cards: [cx,cy,cz, ux,uy,uz (axe du rameau), nx,ny,
     const P4 = [[-h, 0], [h, 0], [h, s], [-h, s]];
     const cu = (c[13] % 2) * .5, cv = (c[13] >> 1) * .5;
     P4.forEach(([a, b], k) => { const j = i * 12 + k * 3; pos[j] = cx + S.x * a + U.x * b; pos[j + 1] = cy + S.y * a + U.y * b; pos[j + 2] = cz + S.z * a + U.z * b;
-      nor[j] = O.x; nor[j + 1] = O.y; nor[j + 2] = O.z;
+      nor[j] = O.x; nor[j + 1] = O.y; nor[j + 2] = O.z; const cc = c[14] || [1, 1, 1], kb = b > 0 ? 1 : .85; col[j] = cc[0] * kb; col[j + 1] = cc[1] * kb; col[j + 2] = cc[2] * kb;
       uv[i * 8 + k * 2] = cu + (a / s + .5) * .5; uv[i * 8 + k * 2 + 1] = 1 - (cv + (1 - b / s) * .5); });
     const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); return g;
 }
+// dégradé stylisé du feuillage : sommet clair et chaud, dessous sombre et bleuté
+function leafGrad(h, o = 1) { const t = Math.min(1, Math.max(0, h)), q = t * t * (3 - 2 * t); return [(.26 + .9 * q) * o, (.33 + .82 * q) * o, (.42 + .42 * q) * o]; }
 let _hedge;
 function hedgeTex() {
   if (_hedge) return _hedge;
@@ -349,7 +351,7 @@ function getMat(key) {
   } else if (k === 'f') {
     m = new THREE.MeshStandardMaterial({ color: a, roughness: .85 });
   } else if (k === 'lc') {
-    m = new THREE.MeshStandardMaterial({ color: a, map: leafAtlas({ p: 1, n: 2, c: 3 }[b] || 0), alphaTest: .4, alphaToCoverage: true, roughness: .82, side: THREE.DoubleSide, envMapIntensity: .55 });
+    m = new THREE.MeshStandardMaterial({ color: a, map: leafAtlas({ p: 1, n: 2, c: 3 }[b] || 0), alphaTest: .4, alphaToCoverage: true, roughness: .82, side: THREE.DoubleSide, envMapIntensity: .55, vertexColors: true });
     m.onBeforeCompile = sh => { // feuillage : normales de volume (pas d'inversion au dos) + léger vent + lumière traversante
       sh.uniforms.uWind = WIND;
       sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -357,6 +359,7 @@ function getMat(key) {
         transformed += vec3(sw * .035, sw * .012, cos(uWind * 1.3 + wp.x) * .025) * clamp(wp.y * .25, 0.0, 1.0);`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `
         // bords lissés : la couverture suit la pente de l'alpha (pas d'escaliers), et reste pleine de loin
+        diffuseColor.rgb /= max(diffuseColor.a, 0.3);
         vec2 tdx = dFdx(vUv * 1024.0), tdy = dFdy(vUv * 1024.0);
         float mipL = max(0.0, 0.5 * log2(max(dot(tdx, tdx), dot(tdy, tdy))));
         diffuseColor.a *= 1.0 + mipL * 0.22;

@@ -41,7 +41,7 @@ function pickKind(kind, r, S) {
     case 'sakurabark': return 't:sakura_bark';
     case 'palmbark': return 't:palm_tree_bark';
     case 'narrowleaf': return 'lc:' + r.p(['#8fa06c', '#7f945f', '#9aa978']) + '|n';
-    case 'conifer': return 'lc:' + r.p(['#3f6b34', '#4a7a3a', '#365e30', '#557d42']) + '|c';
+    case 'conifer': return 'lc:' + r.p(['#2e5e2c', '#244f38', '#5f9e2c', '#72b032', '#356a30']) + '|c';
     case 'flower': return 'f:' + r.p(FLOWERC);
     case 'white': return 'c:#f7f6f2|0.35|0';
     case 'sheet': return 't:rough_linen|' + r.p(['#ffffff', '#f4f1ea', '#e9e4da', '#d6e2e5', '#dfe6d3', '#f0d7cf', '#c9c2b6']);
@@ -596,43 +596,47 @@ function growTree(P, o) {
   // couronne : rameaux feuillus orientés depuis la branche, normales vers l'extérieur
   if (!spots.length) return;
   const ctr = _V(0, 0, 0); spots.forEach(s => ctr.add(s[0])); ctr.divideScalar(spots.length); ctr.y -= o.crownDrop || 0;
-  // couronne en touffes rondes : chaque bout de branche porte une boule de rameaux « en écailles »
-  const cards = [], cores = [], clR = o.clump || o.leafSize * 1.15, centers = [];
-  for (const [q] of spots) if (!centers.some(c => c.distanceTo(q) < clR * 1.05)) centers.push(q.clone());
-  const up = _V(0, 1, 0);
-  centers.forEach((c, ci) => {
-    const R = clR * P.f(.85, 1.2), outC = c.clone().sub(ctr); outC.y *= .8; outC.normalize();
-    const core = blobGeo(R * .55, ci * 7 + 3, .12, 2); core.scale(1, .8, 1); core.translate(c.x, c.y - R * .05, c.z); cores.push(core);
-    const n = clamp(Math.round(34 * (R / .9) * (R / .9)), 16, 54);
+  // couronne stylisée : un grand dôme + des lobes, couverts de feuilles « en écailles » qui retombent,
+  // avec un dégradé clair en haut / sombre et bleuté dessous
+  let rx = 0, ymin = 1e9, ymax = -1e9; for (const [q] of spots) { rx = Math.max(rx, Math.hypot(q.x - ctr.x, q.z - ctr.z)); ymin = Math.min(ymin, q.y); ymax = Math.max(ymax, q.y); }
+  const ls = o.leafSize, lobeR = Math.max(ls * 1.25, o.clump || 0, rx * .42), centers = [];
+  for (const [q] of spots) if (!centers.some(c => c.distanceTo(q) < lobeR * .95)) centers.push(q.clone());
+  const lobes = centers.map(c => [c, lobeR * P.f(.85, 1.08)]);
+  lobes.push([_V(ctr.x, (ymin + ymax) / 2 + (ymax - ymin) * .18 + (o.crownDrop || 0), ctr.z), Math.max(lobeR, rx * .72)]);
+  const bot = ymin - lobeR * .7, top = ymax + lobeR * .9, cards = [], cores = [];
+  lobes.forEach(([c, R], ci) => {
+    const core = blobGeo(R * .8, ci * 7 + 3, .1, 2); core.scale(1, .85, 1); core.translate(c.x, c.y, c.z); cores.push(core);
+    const n = clamp(Math.round(4 * Math.PI * R * R / (ls * ls * .17)), 24, 460);
     for (let k = 0; k < n; k++) {
-      const d = _V(P.f(-1, 1), P.f(-.55, 1.1), P.f(-1, 1)).normalize();
-      if (d.dot(outC) < -.35 && P.b(.65)) continue;
-      const tg = _V(P.f(-1, 1), P.f(-1, 1), P.f(-1, 1)).cross(d).normalize();
-      const U = tg.multiplyScalar(.55).add(d.clone().multiplyScalar(.55)).add(_V(0, (o.droop || 0) * .4 - .15, 0)).normalize();
-      const s = o.leafSize * P.f(.8, 1.15), p = c.clone().addScaledVector(d, R * P.f(.5, .8)).addScaledVector(U, -s * .35);
-      const on = d.clone().multiplyScalar(.75).add(outC.clone().multiplyScalar(.45)).add(up.clone().multiplyScalar(.22));
-      cards.push([p.x, p.y, p.z, U.x, U.y, U.z, d.x, d.y, d.z, s, on.x, on.y, on.z, P.i(0, 3)]);
+      const d = _V(P.f(-1, 1), P.f(-1, 1), P.f(-1, 1)); if (d.lengthSq() > 1 || d.lengthSq() < .04) { k--; continue; } d.normalize(); if (d.y < -.5) { d.y = -.5 + (-.5 - d.y) * .3; d.normalize(); }
+      const q = c.clone().addScaledVector(d, R * P.f(.9, 1.04));
+      if (lobes.some(([c2, R2], j) => j !== ci && q.distanceTo(c2) < R2 * .86)) continue; // caché dans un autre lobe
+      const U = _V(0, -1, 0).addScaledVector(d, d.y); if (U.lengthSq() < .02) U.set(P.f(-1, 1), 0, P.f(-1, 1)); U.normalize().lerp(_V(P.f(-1, 1), P.f(-.3, .3), P.f(-1, 1)).normalize(), .25).normalize();
+      const s = ls * P.f(.85, 1.2), base = q.clone().addScaledVector(U, -s * .42);
+      const on = q.clone().sub(ctr).normalize().multiplyScalar(.5).add(d.clone().multiplyScalar(.5)).normalize();
+      cards.push([base.x, base.y, base.z, U.x, U.y, U.z, d.x, d.y, d.z, s, on.x, on.y, on.z, P.i(0, 3), leafGrad((q.y - bot) / (top - bot) * 1.05, P.f(.86, 1.06))]);
     }
   });
-  if (cores.length) { const col = new THREE.Color(o.leaf.k.split(/[:|]/)[1] || '#4f7a3a').multiplyScalar(.28); P.add(mergeGeos(cores), { m: getMat('core:#' + col.getHexString()), s: o.leaf.s }, 0, 0, 0, 0, 0, 0, false); }
+  if (cores.length) { const col = new THREE.Color(o.leaf.k.split(/[:|]/)[1] || '#4f7a3a').multiplyScalar(.3); P.add(mergeGeos(cores), { m: getMat('core:#' + col.getHexString()), s: o.leaf.s }, 0, 0, 0, 0, 0, 0, false); }
   P.add(cardsGeo(cards), o.leaf, 0, 0, 0, 0, 0, 0, false);
 }
 function mergeGeos(geos) {
   let nv = 0, ni = 0; geos.forEach(g => { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni); let v = 0, i = 0;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni), hasC = geos.some(g => g.attributes.color), col = hasC ? new Float32Array(nv * 3).fill(1) : null; let v = 0, i = 0;
   for (const g of geos) {
     const c = g.attributes.position.count; pos.set(g.attributes.position.array, v * 3);
     if (g.attributes.normal) nor.set(g.attributes.normal.array, v * 3);
     if (g.attributes.uv) uv.set(g.attributes.uv.array, v * 2);
+    if (hasC && g.attributes.color) col.set(g.attributes.color.array, v * 3);
     if (g.index) { const a = g.index.array; for (let k = 0; k < a.length; k++) idx[i++] = a[k] + v; } else for (let k = 0; k < c; k++) idx[i++] = v + k;
     v += c; g.dispose();
   }
-  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.setIndex(new THREE.BufferAttribute(idx, 1)); return m;
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (hasC) m.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.setIndex(new THREE.BufferAttribute(idx, 1)); return m;
 }
 const TREE_BASE = { depth: 3, kids: [2, 4], up: [0, .25, .2, .1], wiggle: 1, lean: .08, split: .45, elev: [.45, 1.0], mains: [4, 6], leader: true, leafStep: .28, perSpot: 2, flare: .45 };
 def('arbre', 'Arbre feuillu', 'floor', P => {
-  const autumn = P.b(.15), H = P.f(5, 8.5);
-  growTree(P, { ...TREE_BASE, bark: P.M('Tronc', 'bark'), leaf: P.M('Feuillage', autumn ? 'autumn' : 'leafcard'), trunkH: H * P.f(.38, .5), trunkR: H * P.f(.026, .036), mainL: H * P.f(.38, .5), leafSize: P.f(.75, 1), lean: P.f(0, .12) });
+  const autumn = P.b(.3), H = P.f(5, 8.5);
+  growTree(P, { ...TREE_BASE, bark: P.M('Tronc', 'bark'), leaf: P.M('Feuillage', autumn ? 'autumn' : 'leafcard'), trunkH: H * P.f(.36, .46), trunkR: H * P.f(.04, .05), mainL: H * P.f(.38, .5), leafSize: P.f(.8, 1.05), lean: P.f(0, .12), flare: .7 });
 });
 def('conifere', 'Conifère', 'floor', P => {
   const bark = P.M('Tronc', 'pinebark'), lf = P.M('Aiguilles', 'conifer'), H = P.f(4, 9), slim = P.b(.3), R = H * (slim ? .12 : P.f(.2, .27));
@@ -646,11 +650,11 @@ def('conifere', 'Conifère', 'floor', P => {
       if (L > .5) lim.push(limbGeo([p0, p1, p2], .025 + (1 - t) * .03, .006, 5, 0, w * 9 + b));
       const n = Math.max(3, Math.round(L / .16));
       for (let k = 0; k < n; k++) { const q = p0.clone().lerp(p2, (k + .6) / n), out = _V(Math.cos(a), .25, Math.sin(a)), s = P.f(.85, 1.15) * (slim ? .8 : 1) * (.7 + (1 - t) * .5);
-        [-1, 1].forEach(sd => { const dir = _V(Math.cos(a + sd * .7), P.f(-.1, .35), Math.sin(a + sd * .7)); cards.push([q.x, q.y, q.z, dir.x, dir.y, dir.z, P.f(-.3, .3), 1, P.f(-.3, .3), s, out.x, out.y + .2, out.z, P.i(0, 3)]); }); }
+        [-1, 1].forEach(sd => { const dir = _V(Math.cos(a + sd * .6), P.f(-.5, -.1), Math.sin(a + sd * .6)); cards.push([q.x, q.y, q.z, dir.x, dir.y, dir.z, P.f(-.3, .3), 1, P.f(-.3, .3), s, out.x, out.y + .2, out.z, P.i(0, 3), leafGrad(.1 + .95 * q.y / H, P.f(.85, 1.08))]); }); }
     }
   }
-  for (let k = 0; k < 5; k++) { const q = _V(0, H - .1 - k * .12, 0); cards.push([q.x, q.y - .2, q.z, P.f(-.2, .2), 1, P.f(-.2, .2), P.f(-1, 1), 0, P.f(-1, 1), .8, 0, 1, 0, P.i(0, 3)]); }
-  for (let k = 0; k < H * 6; k++) { const y = P.f(H * .12, H * .95), rr = R * (1 - y / H) * .45, a = P.f(0, TAU), q = _V(Math.cos(a) * rr, y, Math.sin(a) * rr), d = _V(Math.cos(a), P.f(-.3, .4), Math.sin(a)); cards.push([q.x, q.y, q.z, d.x, d.y, d.z, P.f(-1, 1), 1, P.f(-1, 1), P.f(.8, 1.1) * (.6 + (1 - y / H) * .6), d.x, .3, d.z, P.i(0, 3)]); }
+  for (let k = 0; k < 5; k++) { const q = _V(0, H - .1 - k * .12, 0); cards.push([q.x, q.y - .2, q.z, P.f(-.2, .2), 1, P.f(-.2, .2), P.f(-1, 1), 0, P.f(-1, 1), .8, 0, 1, 0, P.i(0, 3), leafGrad(1.05)]); }
+  for (let k = 0; k < H * 6; k++) { const y = P.f(H * .12, H * .95), rr = R * (1 - y / H) * .45, a = P.f(0, TAU), q = _V(Math.cos(a) * rr, y, Math.sin(a) * rr), d = _V(Math.cos(a), P.f(-.3, .4), Math.sin(a)); cards.push([q.x, q.y, q.z, d.x, d.y, d.z, P.f(-1, 1), 1, P.f(-1, 1), P.f(.8, 1.1) * (.6 + (1 - y / H) * .6), d.x, .3, d.z, P.i(0, 3), leafGrad(.05 + .7 * y / H, .8)]); }
   if (lim.length) P.add(mergeGeos(lim), bark, 0, 0, 0, 0, 0, 0, false);
   P.add(cardsGeo(cards), lf, 0, 0, 0, 0, 0, 0, false);
 });

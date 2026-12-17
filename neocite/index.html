@@ -475,13 +475,13 @@ const LEAFTEX=(()=>{const c=canvas(2048,1024,(g)=>{const r=rng(7),f=(a,b)=>a+(b-
   const path=()=>{g.beginPath();g.moveTo(0,0);g.bezierCurveTo(L*.22,-Wd*1.05,L*.68,-Wd*.9,L,0);g.bezierCurveTo(L*.68,Wd*.9,L*.22,Wd*1.05,0,0);g.closePath()};
   const gr=g.createLinearGradient(0,-Wd,L*.3,Wd);gr.addColorStop(0,`hsl(80,10%,${l+10}%)`);gr.addColorStop(1,`hsl(85,8%,${l-10}%)`);
   path();g.fillStyle=gr;g.fill();g.save();path();g.clip();g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=Math.max(1,L*.02);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*.5,-Wd*.05,L*.95,0);g.stroke();
-  g.fillStyle='rgba(0,0,0,.1)';g.fillRect(0,0,L,Wd*1.2);g.restore();g.restore()}
+  g.fillStyle='rgba(0,0,0,.05)';g.fillRect(0,0,L,Wd*1.2);g.restore();g.restore()}
  function clip(ox,oy){g.save();g.beginPath();g.rect(ox+3,oy+3,506,506);g.clip()}
  // cells 0 and 1 : broad-leaf sprays (neutral, tinted in the shader)
  for(let cell=0;cell<2;cell++){const ox=cell*512,oy=0,bx=ox+256,by=oy+504;clip(ox,oy);const items=[];
   for(let s=0;s<4;s++){const ex=bx+(s-1.5)*f(90,130),ey=oy+f(30,90)+(s===1||s===2?0:60);const q=stem(bx+(s-1.5)*10,by,ex,ey,f(-35,35),6,1.6);
-   const n=cell?12:9;for(let k=0;k<n;k++){const t=.16+k/n*.86,[x,y,a]=q(Math.min(1,t)),sd=k%2?1:-1;const L=(cell?f(70,100):f(100,140))*(1.05-t*.25);
-    items.push([x,y,a+sd*f(.5,1),L,L*f(.4,.5),f(52,78)])}const [x,y,a]=q(1);items.push([x,y,a,cell?90:120,cell?38:52,74])}
+   const n=cell?12:9;for(let k=0;k<n;k++){const t=.16+k/n*.86,[x,y,a]=q(Math.min(1,t)),sd=k%2?1:-1;const L=(cell?f(85,115):f(120,165))*(1.05-t*.22);
+    items.push([x,y,a+sd*f(.45,.9),L,L*f(.45,.55),f(56,80)])}const [x,y,a]=q(1);items.push([x,y,a,cell?90:120,cell?38:52,74])}
   items.sort(()=>r()-.5).forEach(it=>leaf(...it));g.restore()}
  // cell 3 : blossom twigs (white petals, tinted pink/white per tree)
  {const ox=1024,oy=0,bx=ox+256,by=oy+504;clip(ox,oy);const tw=[];for(let s=0;s<4;s++)tw.push(stem(bx+(s-1.5)*14,by,bx+(s-1.5)*f(100,140),oy+f(30,110),f(-40,40),6,1.6,'#5a4a40'));
@@ -498,7 +498,7 @@ const LEAFTEX=(()=>{const c=canvas(2048,1024,(g)=>{const r=rng(7),f=(a,b)=>a+(b-
    for(let k=0;k<24;k++){const [nx,ny,na]=sub(k/24);for(const d of [-1,1]){g.strokeStyle=`hsl(100,9%,${f(38,66)}%)`;g.lineWidth=4;g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+Math.cos(na+d*1.05)*26,ny+Math.sin(na+d*1.05)*26);g.stroke()}}}
   for(let k=0;k<60;k++){const [nx,ny,na]=q(.08+k/66);for(const d of [-1,1]){g.strokeStyle=`hsl(100,9%,${f(40,70)}%)`;g.lineWidth=4.5;g.beginPath();g.moveTo(nx,ny);g.lineTo(nx+Math.cos(na+d*.9)*32,ny+Math.sin(na+d*.9)*32);g.stroke()}}g.restore()}
  // bark patch (not tinted)
- {const ox=1536,oy=0;g.fillStyle='#5a4634';g.fillRect(ox,oy,256,512);for(let i=0;i<900;i++){const x=ox+r()*256,y=oy+r()*512,l=f(18,42);g.strokeStyle=`hsl(28,${f(14,26)}%,${l}%)`;g.lineWidth=f(1,4);g.beginPath();g.moveTo(x,y);g.lineTo(x+f(-3,3),y+f(10,40));g.stroke()}}
+ {const ox=1536,oy=0;g.fillStyle='#3d3128';g.fillRect(ox,oy,256,512);for(let i=0;i<900;i++){const x=ox+r()*256,y=oy+r()*512,l=f(10,30);g.strokeStyle=`hsl(25,${f(12,22)}%,${l}%)`;g.lineWidth=f(1,4);g.beginPath();g.moveTo(x,y);g.lineTo(x+f(-3,3),y+f(10,40));g.stroke()}}
  // solid foliage patch (inner crown, tinted)
  {const ox=1792,oy=0;g.fillStyle='hsl(85,8%,40%)';g.fillRect(ox,oy,256,512);for(let i=0;i<2500;i++){g.fillStyle=`hsl(85,8%,${f(26,56)}%)`;g.beginPath();g.arc(ox+r()*256,oy+r()*512,f(2,6),0,TAU);g.fill()}}
 });const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;return t})();
@@ -506,37 +506,40 @@ const TCELL=[[0,.5,.25,1],[.25,.5,.5,1],[0,0,.25,.5],[.5,.5,.75,1]];// u0,v0(bot
 const TBARK=[.755,.51,.87,.99],TSOLID=[.88,.51,.995,.99];
 // kinds: 0 round broad-leaf, 1 tall broad-leaf, 2 conifer, 3 blossom tree, 4 bush, 5 flowering bush
 function treeModel(kind,seed,lod){const R=rng(seed),f=(a,b)=>a+(b-a)*R();const pos=[],nor=[],uv=[],col=[],fol=[],ind=[];
- const V=THREE.Vector3;let FO=1;const vx=(p,n,u,v,c)=>{pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push(u,v);col.push(c,c,c);fol.push(FO);return pos.length/3-1};
+ const V=THREE.Vector3;let FO=1;const vx=(p,n,u,v,c)=>{pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z);uv.push(u,v);if(Array.isArray(c))col.push(c[0],c[1],c[2]);else col.push(c,c,c);fol.push(FO);return pos.length/3-1};
+ const GR=(h,o=1)=>{const t=clamp(h,0,1),q=t*t*(3-2*t);return[(.26+.9*q)*o,(.33+.82*q)*o,(.42+.42*q)*o]};
  const basis=d=>{const a=Math.abs(d.y)<.9?new V(0,1,0):new V(1,0,0);const u=new V().crossVectors(d,a).normalize(),w=new V().crossVectors(d,u).normalize();return[u,w]};
  function limb(a,b,r0,r1,s,c=1){FO=0;const d=new V().subVectors(b,a),L=d.length();d.normalize();const [u,w]=basis(d);const base=pos.length/3;
   for(let ring=0;ring<2;ring++){const P=ring?b:a,r=ring?r1:r0;for(let k=0;k<=s;k++){const an=k/s*Math.PI*2,n=new V().addScaledVector(u,Math.cos(an)).addScaledVector(w,Math.sin(an));
    vx(new V().copy(P).addScaledVector(n,r),n,TBARK[0]+(TBARK[2]-TBARK[0])*k/s,TBARK[1]+(TBARK[3]-TBARK[1])*Math.min(1,ring*L/6),c*(ring?1:.8))}}
   for(let k=0;k<s;k++){const a0=base+k,b0=base+s+1+k;ind.push(a0,a0+1,b0,a0+1,b0+1,b0)}FO=1}
  function blob(c,rx,ry,rz,shade){const g=new THREE.IcosahedronGeometry(1,lod?1:0);const p=g.attributes.position,base=pos.length/3;
-  for(let i=0;i<p.count;i++){const n=new V(p.getX(i),p.getY(i),p.getZ(i)).normalize();const q=new V(c.x+n.x*rx,c.y+n.y*ry,c.z+n.z*rz);vx(q,n,TSOLID[0]+(TSOLID[2]-TSOLID[0])*R(),TSOLID[1]+(TSOLID[3]-TSOLID[1])*R(),shade*(.75+.25*Math.max(0,n.y)))}
+  for(let i=0;i<p.count;i++){const n=new V(p.getX(i),p.getY(i),p.getZ(i)).normalize();const q=new V(c.x+n.x*rx,c.y+n.y*ry,c.z+n.z*rz);vx(q,n,TSOLID[0]+(TSOLID[2]-TSOLID[0])*R(),TSOLID[1]+(TSOLID[3]-TSOLID[1])*R(),Array.isArray(shade)?GR(.2+.6*Math.max(0,n.y),.82):shade*(.75+.25*Math.max(0,n.y)))}
   for(let i=0;i<p.count;i++)ind.push(base+i);g.dispose()}
  function card(c,n,up,size,cell,shade,vn){const right=new V().crossVectors(up,n).normalize(),u2=new V().crossVectors(n,right).normalize();const T=TCELL[cell],base=pos.length/3;
   const o=new V().copy(c).addScaledVector(u2,-size*.38);
-  for(const [sx,sy] of [[-.5,0],[.5,0],[.5,1],[-.5,1]]){const p=new V().copy(o).addScaledVector(right,sx*size).addScaledVector(u2,sy*size);vx(p,vn,sx<0?T[0]:T[2],sy?T[3]:T[1],shade*(sy?1:.82))}
+  for(const [sx,sy] of [[-.5,0],[.5,0],[.5,1],[-.5,1]]){const p=new V().copy(o).addScaledVector(right,sx*size).addScaledVector(u2,sy*size);vx(p,vn,sx<0?T[0]:T[2],sy?T[3]:T[1],Array.isArray(shade)?shade.map(v=>v*(sy?1:.85)):shade*(sy?1:.82))}
   ind.push(base,base+1,base+2,base,base+2,base+3)}
  const shadeAt=(p,ctr,rad)=>{const d=p.distanceTo(ctr)/rad;return clamp(.42+.62*d+.28*(p.y-ctr.y)/rad,.32,1.15)};
- // a rounded "cloud" crown made of protruding leaf clumps
- function crown(ctr,cr,ry,nc,per,cs,cells){const clumps=[];
-  for(let k=0;k<nc;k++){const a=k/nc*Math.PI*2*2.39+f(-.2,.2),el=Math.asin(f(-.55,.98));const p=new V(Math.cos(a)*Math.cos(el)*cr*.7,ctr.y+Math.sin(el)*ry*.66,Math.sin(a)*Math.cos(el)*cr*.7);clumps.push(p)}
-  clumps.push(new V(0,ctr.y+ry*.68,0));
-  for(const p of clumps){const rad=f(1.1,1.5)*cr/3;blob(p,rad*.55,rad*.46,rad*.55,.55);
-   for(let k=0;k<per;k++){const n=new V(f(-1,1),f(-.5,1),f(-1,1)).normalize();const c=new V().copy(p).addScaledVector(n,rad*f(.4,.9));
-    const vn=new V().subVectors(c,ctr).normalize().lerp(n,.3).normalize();const up=new V(f(-1,1),f(.2,1),f(-1,1)).normalize();
-    card(c,n,up,cs*f(.8,1.15),cells[k%cells.length],shadeAt(c,ctr,cr*1.1),vn)}}
-  blob(ctr,cr*.64,ry*.55,cr*.64,.48);return clumps}
+ // stylised dome crown: a big central dome + lobes, covered with leaf shingles hanging down
+ function crown(ctr,cr,ry,nc,per,cs,cells){const lobes=[[new V(0,ctr.y+ry*.22,0),cr*.78,ry*.72]],bot=ctr.y-ry,top=ctr.y+ry;
+  for(let k=0;k<nc;k++){const a=k/nc*Math.PI*2+f(-.25,.25);const rr=cr*f(.42,.55);lobes.push([new V(Math.cos(a)*cr*.48,ctr.y+f(-.22,.25)*ry,Math.sin(a)*cr*.48),rr,rr*ry/cr*f(.85,1.05)])}
+  for(const [p,rx,rz] of lobes){blob(p,rx*.86,rz*.8,rx*.86,[1]);
+   for(let k=0;k<per;k++){let n;do{n=new V(f(-1,1),f(-1,1),f(-1,1))}while(n.lengthSq()>1||n.lengthSq()<.05);n.normalize();if(n.y<-.45){n.y=-.45+(-.45-n.y)*.3;n.normalize()}
+    const c=new V(p.x+n.x*rx*f(.86,1.03),p.y+n.y*rz*f(.86,1.03),p.z+n.z*rx*f(.86,1.03));
+    let t=new V(0,-1,0).addScaledVector(n,n.y);if(t.lengthSq()<.02)t.set(f(-1,1),0,f(-1,1));t.normalize();t.lerp(new V(f(-1,1),f(-.3,.3),f(-1,1)).normalize(),.25).normalize();
+    const vn=new V().subVectors(c,ctr).normalize().lerp(n,.5).normalize();
+    const h=(c.y-bot)/(top-bot),o=.78+.3*Math.max(0,new V().subVectors(c,p).normalize().dot(n));
+    card(c,n,t,cs*f(.85,1.2),cells[k%cells.length],GR(h*1.05,o),vn)}}
+  blob(ctr,cr*.6,ry*.5,cr*.6,[1]);return lobes.map(l=>l[0])}
  if(kind===4||kind===5){// bush
-  const cr=f(1,1.3),ctr=new V(0,cr*.75,0);crown(ctr,cr,cr*.8,lod?7:4,lod?14:6,.9,kind===5?[3,3,1]:[1,0])}
+  const cr=f(1,1.3),ctr=new V(0,cr*.75,0);crown(ctr,cr,cr*.8,lod?3:2,lod?40:12,.95,kind===5?[3,3,1]:[1,0])}
  else if(kind!==2){// broad-leaf tree : trunk, a few limbs, cloud crown
   const tall=kind===1,th=tall?f(3.4,4.2):f(2.4,3.1),cr=tall?f(2.3,2.7):f(3,3.5),ry=tall?3.7:2.7,cy=th+ry*.9;const ctr=new V(0,cy,0);
-  const top=new V(f(-.2,.2),th,f(-.2,.2));limb(new V(0,-.2,0),top,.32,.2,lod?9:6,.8);
+  const top=new V(f(-.35,.35),th,f(-.35,.35));limb(new V(0,-.2,0),new V(0,.7,0),.62,.4,lod?10:6,.55);limb(new V(0,.5,0),top,.42,.27,lod?10:6,.6);
   const cells=kind===3?[3,3,3,1]:[0,1,0];
-  const cl=crown(ctr,cr,ry,lod?(tall?12:14):7,lod?32:8,lod?1.55:2.7,cells);
-  cl.forEach((p,k)=>{if(k%2||k>8)return;if(p.y<cy+ry*.5){const mid=new V().lerpVectors(top,p,.55).add(new V(0,.4,0));limb(top,mid,.15,.09,lod?6:4,.85);limb(mid,p,.09,.04,lod?5:3,.9)}})}
+  const cl=crown(ctr,cr,ry,lod?(tall?4:6):4,lod?(tall?80:70):16,lod?1.7:2.9,cells);
+  cl.forEach((p,k)=>{if(k%2||k>8)return;if(p.y<cy+ry*.5){const mid=new V().lerpVectors(top,p,.55).add(new V(0,.4,0));limb(top,mid,.22,.13,lod?7:4,.6);limb(mid,p,.13,.06,lod?6:3,.6)}})}
  else{// conifer : whorls of sprays around a solid cone
   const H=f(8.5,10.5),base=1.3;limb(new V(0,-.2,0),new V(0,H,0),.26,.04,lod?8:5,.7);
   const cone=new THREE.ConeGeometry(2.35,H-base,lod?10:7,1,true);cone.translate(0,base+(H-base)/2,0);const p=cone.attributes.position,b0=pos.length/3;
@@ -545,8 +548,8 @@ function treeModel(kind,seed,lod){const R=rng(seed),f=(a,b)=>a+(b-a)*R();const p
   const step=lod?.5:1.1;
   for(let y=base;y<H-.2;y+=step){const t=(y-base)/(H-base),rad=(1-t)*2.6+.35,n=Math.max(4,Math.round(rad*(lod?4.2:2.2)));const a0=R()*6.28;
    for(let k=0;k<n;k++){const a=a0+k/n*Math.PI*2;const dir=new V(Math.cos(a),0,Math.sin(a));const c=new V(dir.x*rad*.45,y,dir.z*rad*.45);
-    const nn=new V(dir.x*.35,1,dir.z*.35).normalize();const up=new V(dir.x,-.25,dir.z).normalize();const vn=new V(dir.x,.55,dir.z).normalize();
-    card(c,nn,up,rad*1.15+.5,2,clamp(.55+.5*t+.15*R(),.4,1.1),vn)}}
+    const nn=new V(dir.x*.45,1,dir.z*.45).normalize();const up=new V(dir.x,-.5,dir.z).normalize();const vn=new V(dir.x,.6,dir.z).normalize();
+    card(c,nn,up,rad*1.2+.55,2,GR(.12+.95*t,.85+.25*((k%3)/2)),vn)}}
   const tc=new V(0,H-.2,0);card(tc,new V(1,0,0),new V(0,1,0),1.4,2,1,new V(0,1,0));card(tc,new V(0,0,1),new V(0,1,0),1.4,2,1,new V(0,1,0))}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('fol',new THREE.Float32BufferAttribute(fol,1));g.setIndex(ind);g.computeBoundingSphere();return g}
@@ -572,9 +575,9 @@ treeMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#inclu
 const TMAX=9000;const TI=[0,1].map(v=>{const I=new THREE.InstancedMesh(crossGeo(5.5,11,v*.5),treeMat,TMAX);I.castShadow=false;I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(TMAX*3).fill(1),3);I.count=0;I.frustumCulled=false;W.add(I);return I});
 let SCENERY=[];
 // foliage colours (lush stylised palette): tints multiply the neutral leaf atlas
-const tint=h=>{const c=lin(h);return[c.r*2.1,c.g*2.1,c.b*2.1]};
+const tint=h=>{const c=lin(h);return[c.r*1.9,c.g*1.9,c.b*1.9]};
 const PAL={green:['#4f9a2e','#5fae36','#3f8a2a','#6cb83a','#478f34','#58a532'].map(tint),lime:['#8cc63c','#9fd046','#7fbe36'].map(tint),
- autumn:['#e8642a','#f2941e','#d8402a','#f4b430','#c9522a'].map(tint),blossom:['#f7a6c8','#f9c4da','#f4f0ee','#ec8ab6'].map(tint),conifer:['#2e5e2c','#28553a','#356a30'].map(tint)};
+ autumn:['#e8642a','#f2941e','#d8402a','#f4b430','#c9522a'].map(tint),blossom:['#f7a6c8','#f9c4da','#f4f0ee','#ec8ab6'].map(tint),conifer:['#2e5e2c','#244f38','#5f9e2c','#72b032','#356a30'].map(tint)};
 function rebuildTrees(){const near=[];for(const c of chunks)near.push(...c.trees);const m=new THREE.Matrix4(),col=new THREE.Color();const cnt={},bc=[0,0];
  const far3D=ST.q==='basse'?0:HALF+(ST.q==='moyenne'?200:380);
  const add=(x,z,s,r,lod,kind0)=>{const h=(r*7.31)%1,h2=(r*13.7)%1,h3=(r*29.3)%1;let kind=kind0??(h<.25?2:h<.5?1:0);let pal;
@@ -591,7 +594,7 @@ function rebuildTrees(){const near=[];for(const c of chunks)near.push(...c.trees
 /* ================= GROUND & SCENERY ================= */
 let ground;
 function buildGround(){const gt=TX.leafy_grass;const g=new THREE.PlaneGeometry(6000,6000);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){uv.setXY(i,uv.getX(i)*6000,uv.getY(i)*6000)}
- const mt=new THREE.MeshStandardMaterial({map:gt.d,normalMap:gt.n,roughness:1,color:lin('#d8e6b4')});
+ const mt=new THREE.MeshStandardMaterial({map:gt.d,normalMap:gt.n,roughness:1,color:new THREE.Color(.88,1.06,.42)});
  mt.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','vec2 ru=mat2(.8,-.6,.6,.8)*vUv*.37+.17;vec4 t1=texture2D(map,vUv),t2=texture2D(map,ru);float bl=smoothstep(.35,.65,texture2D(map,vUv*.019).g*1.6-.25);vec4 texelColor=mix(t1,t2,bl*.6+.2);float mac=texture2D(map,vUv*.0041+.5).g;texelColor=mapTexelToLinear(texelColor);texelColor.rgb*=mix(vec3(.82,.86,.74),vec3(1.08,1.06,.95),smoothstep(.15,.55,mac));diffuseColor*=texelColor;')};
  ground=new THREE.Mesh(g,mt);ground.receiveShadow=true;W.add(ground);
  // city lot outline: subtle darker soil band
@@ -672,7 +675,7 @@ function fxInit(){if(FX||!THREE.EffectComposer)return FX;try{const sz=RD.getDraw
    float ln=lu(texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb),ls=lu(texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb),le=lu(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb),lw=lu(texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb),l=lu(c);
    float rg=max(max(max(ln,ls),max(le,lw)),l)-min(min(min(ln,ls),min(le,lw)),l);
    if(rg>.12){vec2 d=normalize(vec2(-(ln-ls),(le-lw))+1e-5)*px*.5;c=mix(c,.5*(texture2D(tDiffuse,vUv+d).rgb+texture2D(tDiffuse,vUv-d).rgb),.35);}
-   c=pow(max(c,0.),vec3(1./2.2));c=c*c*(3.-2.*c)*.2+c*.8;float L=lu(c);c=mix(vec3(L),c,1.07);
+   c=pow(max(c,0.),vec3(1./2.2));c=c*c*(3.-2.*c)*.2+c*.8;float L=lu(c);c=mix(vec3(L),c,1.14);
    c+=vec3(.01,.004,-.008)*smoothstep(.45,1.,L);vec2 q=vUv-.5;c*=1.-dot(q,q)*(night>.5?.7:.38);gl_FragColor=vec4(c,1.);}`});
  comp.addPass(grade);FX={comp,bloom,grade};fxResize()}catch(e){console.warn(e);FX=null}return FX}
 function fxResize(){if(!FX)return;const sz=RD.getDrawingBufferSize(new THREE.Vector2());FX.comp.setPixelRatio(1);FX.comp.setSize(sz.x,sz.y);FX.grade.uniforms.res.value.set(sz.x,sz.y)}

@@ -56,12 +56,46 @@ const LPOOL = []; for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(
 // sol / terrain
 const groundGeo = boxUV(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2));
 const ground = new THREE.Mesh(groundGeo, getMat('t:lawn')); ground.receiveShadow = true; ground.userData.ent = { t: 'ground' }; scene.add(ground);
-{ // horizon boisé
-  const r = rng(2026), N = 340, geo = blobGeo(1, 3, .18, 3), m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, map: hedgeTex(), envMapIntensity: .25 });
-  { const p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3(p.getX(i), p.getY(i) / .9, p.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } } boxUV(geo);
-  const inst = new THREE.InstancedMesh(geo, m, N), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
-  for (let i = 0; i < N; i++) { const a = r() * TAU, d = r.f(150, 330), h = r.f(5, 8), w = r.f(7, 12); M4.compose(new THREE.Vector3(Math.cos(a) * d, h * .55, Math.sin(a) * d), q.setFromEuler(new THREE.Euler(0, r() * TAU, 0)), new THREE.Vector3(w, h, w)); inst.setMatrixAt(i, M4); inst.setColorAt(i, c.set(r.p(['#22341b', '#2a3d20', '#1e2f18', '#324726', '#26391d']))); }
-  inst.receiveShadow = false; scene.add(inst); }
+{ // horizon boisé : vrais arbres en dômes et sapins (instanciés, sans ombre portée pour garder les FPS)
+  const r = rng(2026), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function broadCards(R, H, per, ls, seed) {
+    const rr = rng(seed), cs = [], ctr = V(0, H * .55, 0), lobes = [[V(0, H * .66, 0), R * .8]];
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + rr.f(-.3, .3); lobes.push([V(Math.cos(a) * R * .5, H * rr.f(.42, .6), Math.sin(a) * R * .5), R * rr.f(.5, .62)]); }
+    lobes.forEach(([c, Rl], li) => {
+      for (let k = 0; k < per; k++) {
+        const d = V(rr.f(-1, 1), rr.f(-1, 1), rr.f(-1, 1)); if (d.lengthSq() > 1 || d.lengthSq() < .04) { k--; continue; } d.normalize(); if (d.y < -.5) { d.y = -.5; d.normalize(); }
+        const q = c.clone().add(V(d.x * Rl, d.y * Rl * .85, d.z * Rl).multiplyScalar(rr.f(.9, 1.04)));
+        if (lobes.some(([c2, R2], j) => j !== li && q.distanceTo(c2) < R2 * .86)) continue;
+        const U = V(0, -1, 0).addScaledVector(d, d.y); if (U.lengthSq() < .02) U.set(rr.f(-1, 1), 0, rr.f(-1, 1)); U.normalize();
+        const s = ls * rr.f(.85, 1.2), b = q.clone().addScaledVector(U, -s * .42), on = q.clone().sub(ctr).normalize().add(d).normalize();
+        cs.push([b.x, b.y, b.z, U.x, U.y, U.z, d.x, d.y, d.z, s, on.x, on.y, on.z, rr.i(0, 3), leafGrad(q.y / (H * 1.02), rr.f(.86, 1.05))]);
+      }
+    });
+    return cardsGeo(cs);
+  }
+  function coniferCards(R, H, seed) {
+    const rr = rng(seed), cs = [];
+    for (let y = H * .12; y < H; y += .55) { const t = y / H, rad = (1 - t) * R + .3, n = Math.max(4, Math.round(rad * 5)), a0 = rr.f(0, TAU);
+      for (let k = 0; k < n; k++) { const a = a0 + k / n * TAU, dx = Math.cos(a), dz = Math.sin(a), U = V(dx, -.45, dz).normalize(), N = V(dx * .4, 1, dz * .4).normalize();
+        cs.push([dx * rad * .35, y, dz * rad * .35, U.x, U.y, U.z, N.x, N.y, N.z, rad * 1.25 + .6, dx, .6, dz, rr.i(0, 3), leafGrad(.1 + .95 * t, rr.f(.85, 1.08))]); } }
+    return cardsGeo(cs);
+  }
+  const models = [[broadCards(4.2, 10, 42, 2.7, 11), 'lc:#ffffff', 10], [broadCards(3.4, 11, 38, 2.4, 23), 'lc:#ffffff', 11], [coniferCards(3.2, 13, 37), 'lc:#ffffff|c', 13]];
+  const PAL = [['#3f8a2a', '#4f9a2e', '#358026', '#5fae36', '#2f7a2a', '#6cb83a', '#3f8a2a', '#478f34', '#5fae36', '#4f9a2e', '#e8642a', '#f2941e'], ['#3f8a2a', '#4f9a2e', '#5fae36', '#2f7a2a', '#8cc63c', '#478f34'], ['#2e5e2c', '#244f38', '#5f9e2c', '#72b032', '#356a30']];
+  const N = 1100, list = [[], [], []];
+  for (let i = 0; i < N; i++) { const a = r() * TAU, d = 105 + Math.pow(r(), 1.6) * 230, k = r() < .3 ? 2 : r() < .55 ? 0 : 1; list[k].push([Math.cos(a) * d, Math.sin(a) * d, r.f(.8, 1.35), r() * TAU, r.p(PAL[k])]); }
+  const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(), core = blobGeo(1, 5, .12, 2);
+  const coreMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, envMapIntensity: .15 });
+  models.forEach(([geo, key, H], k) => {
+    const L = list[k], inst = new THREE.InstancedMesh(geo, getMat(key), L.length), ci = k < 2 ? new THREE.InstancedMesh(core, coreMat, L.length) : null;
+    L.forEach(([x, z, s, ry, col], i) => {
+      M4.compose(V(x, -.2, z), q.setFromEuler(new THREE.Euler(0, ry, 0)), V(s, s * r.f(.9, 1.15), s)); inst.setMatrixAt(i, M4); inst.setColorAt(i, c.set(col));
+      if (ci) { M4.compose(V(x, H * .55 * s, z), q, V(3.3 * s, 3.4 * s, 3.3 * s)); ci.setMatrixAt(i, M4); ci.setColorAt(i, c.set(col).multiplyScalar(.32)); }
+    });
+    inst.frustumCulled = false; inst.castShadow = inst.receiveShadow = false; scene.add(inst);
+    if (ci) { ci.frustumCulled = false; scene.add(ci); }
+  });
+}
 const grid = new THREE.Group(); scene.add(grid);
 { const g1 = new THREE.GridHelper(80, 320, '#ffffff', '#ffffff'); g1.material.transparent = true; g1.material.opacity = .08; g1.material.depthWrite = false;
   const g2 = new THREE.GridHelper(80, 80, '#ffffff', '#ffffff'); g2.material.transparent = true; g2.material.opacity = .22; g2.material.depthWrite = false; grid.add(g1, g2); grid.position.y = .015; }
@@ -74,7 +108,7 @@ function grassTex() {
   for (let i = 0; i < 150; i++) {
     const x = r.f(6, 250), h = r.f(110, 250), w = r.f(1.6, 3.4), bend = r.f(-30, 30), l = r.f(.7, 1.1);
     const gr = g.createLinearGradient(0, 256, 0, 256 - h);
-    gr.addColorStop(0, `rgb(${80 * l | 0},${118 * l | 0},${36 * l | 0})`); gr.addColorStop(.6, `rgb(${134 * l | 0},${184 * l | 0},${52 * l | 0})`); gr.addColorStop(1, `rgb(${184 * l | 0},${218 * l | 0},${84 * l | 0})`);
+    gr.addColorStop(0, `rgb(${104 * l | 0},${146 * l | 0},${42 * l | 0})`); gr.addColorStop(.6, `rgb(${134 * l | 0},${184 * l | 0},${52 * l | 0})`); gr.addColorStop(1, `rgb(${184 * l | 0},${218 * l | 0},${84 * l | 0})`);
     g.fillStyle = gr; g.beginPath(); g.moveTo(x - w, 256); g.quadraticCurveTo(x - w * .5 + bend * .3, 256 - h * .6, x + bend, 256 - h); g.quadraticCurveTo(x + w * .5 + bend * .3, 256 - h * .6, x + w, 256); g.closePath(); g.fill();
   }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;

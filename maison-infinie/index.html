@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Maison">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f5f2">
+<title>Maison Infinie</title>
+<meta name="claude:search" content="Jeu de construction de maison en 3D dans le navigateur : on trace des pièces, des murs, des portes, des fenêtres, des sols et des toits, puis on meuble avec un catalogue sans fin de meubles et de luminaires générés. On aménage aussi le jardin avec arbres, haies, clôtures, piscine et terrasse, avec des matières réalistes et un cycle jour-nuit. Proche d'un simulateur d'architecture et de décoration intérieure.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--bg2:light-dark(#f3f4f2,#1e2125);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5d636b,#a3a9b1);--line:light-dark(#e3e5e2,#2c3036);--acc:#2f5bff;--acc2:light-dark(#e8edff,#1d2a5c);--dan:#d23b2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:"top top top" 58px "tools stage panel" minmax(0,1fr) / 88px minmax(0,1fr) 370px;height:100vh;height:100dvh}
+#tools,#stage,#panel{min-height:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{grid-area:top;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap;margin-right:6px}
+.logo svg{width:30px;height:30px}
+.seg{display:inline-flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:6px 11px;border-radius:8px;font-weight:600;font-size:13.5px;color:var(--mut);min-height:34px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tg{padding:6px 11px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--mut);border:1px solid var(--line);min-height:36px;white-space:nowrap}
+.tg[aria-pressed=true]{background:var(--acc2);color:var(--acc);border-color:transparent}
+.hr{display:flex;align-items:center;gap:8px;padding:0 6px}
+.hr input{width:120px;accent-color:var(--acc)}
+#sunIcon{font-size:18px;width:20px;text-align:center}#hourLbl{font-variant-numeric:tabular-nums;font-weight:600;width:46px;font-size:13.5px}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line)}
+.ib:disabled{opacity:.35;cursor:default}.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hscroll{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}.hscroll::-webkit-scrollbar{display:none}
+#tools{grid-area:tools;display:flex;flex-direction:column;gap:2px;padding:8px 6px;border-right:1px solid var(--line);overflow-y:auto;background:var(--bg);z-index:4}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border-radius:12px;color:var(--mut);font-size:11.5px;font-weight:600;line-height:1.15;text-align:center}
+#tools button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#tools button:hover{background:var(--bg2);color:var(--ink)}
+#tools button[aria-pressed=true]{background:var(--acc);color:#fff}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#bcd3e8}
+#view{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(16,18,22,.78);color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;backdrop-filter:blur(8px);max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+#hint b{background:rgba(255,255,255,.18);padding:0 6px;border-radius:5px;font-weight:600}
+#dimLabel{position:absolute;transform:translate(-50%,-50%);background:var(--acc);color:#fff;font-weight:700;padding:4px 10px;border-radius:8px;font-size:13px;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:var(--bg);color:var(--ink);padding:9px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-weight:600;font-size:14px}
+#walkPad{position:absolute;right:16px;bottom:64px;display:none;grid-template:". u ." 52px "l d r" 52px / 52px 52px 52px;gap:6px}
+body[data-view=walk] #walkPad{display:grid}
+#walkPad button{height:52px;border-radius:14px;background:rgba(16,18,22,.6);color:#fff;font-size:20px;backdrop-filter:blur(6px)}
+#walkPad [data-k=arrowup]{grid-area:u}#walkPad [data-k=arrowleft]{grid-area:l}#walkPad [data-k=arrowdown]{grid-area:d}#walkPad [data-k=arrowright]{grid-area:r}
+#intro{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(10,14,24,.35),rgba(10,14,24,0) 70%);transition:opacity 1.6s 1.8s,transform 3.4s;text-align:center;color:#fff}
+#intro h1{font-size:clamp(38px,6vw,76px);line-height:1;margin:0;font-weight:800;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.45)}
+#intro p{margin:12px 0 0;font-size:clamp(15px,1.6vw,19px);font-weight:500;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+#intro.gone{opacity:0;transform:scale(1.04)}
+#panel{grid-area:panel;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg);z-index:4}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+#panelTitle{font-size:19px;font-weight:800;margin:0;flex:1;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheetToggle{display:none}
+#panelBody{flex:1;overflow-y:auto;padding:14px 16px 40px;overscroll-behavior:contain}
+.lead{color:var(--mut);margin:0 0 14px}
+.small{color:var(--mut);font-size:13px}
+h4{margin:18px 0 8px;font-size:14px}
+.fld{display:grid;grid-template-columns:96px minmax(0,1fr) 56px;align-items:center;gap:8px;margin:10px 0}
+.fld>span{color:var(--mut);font-size:13.5px;font-weight:600}
+.fld>:nth-child(2):last-child{grid-column:2/4}
+.fld input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.fld output{font-variant-numeric:tabular-nums;font-weight:700;font-size:13.5px;text-align:right}
+select,input[type=search],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.row button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:13.5px;min-height:40px}
+.row button:hover{background:var(--bg2)}
+.row .big{flex:1;background:var(--acc2);color:var(--acc);border-color:transparent}
+button.big{display:block;width:100%;padding:12px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;margin:0 0 12px}
+.row .big{display:block;width:auto;margin:0;padding:10px}
+.danger{color:var(--dan)!important}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;font-weight:600;font-size:14px;min-height:44px}
+.opt small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.opt[aria-pressed=true]{border-color:var(--acc);background:var(--acc2);color:var(--acc)}
+.seg[style],.fld .seg{flex-wrap:wrap}
+.slot{display:flex;align-items:center;gap:10px;width:100%;padding:7px;border-radius:12px;border:1px solid var(--line);margin:0 0 6px;text-align:left}
+.slot.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.slot i{width:44px;height:44px;border-radius:9px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.slot b{display:block;font-size:14px}.slot small{color:var(--mut);font-size:12.5px}
+#slotPicker:not(:empty),#mpk{margin-top:8px}
+.mtabs{display:flex;gap:4px;padding-bottom:8px;overflow-x:auto}
+.mtabs button,.chips button{flex:none;padding:6px 11px;border-radius:999px;background:var(--bg2);font-size:13px;font-weight:600;color:var(--mut);min-height:34px;white-space:nowrap}
+.mtabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sw{aspect-ratio:1;border-radius:10px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.sw span{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;line-height:1.15;padding:10px 4px 4px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));font-weight:600;opacity:0;transition:opacity .15s;text-align:left}
+.sw:hover span,.sw:focus-visible span{opacity:1}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
+.mopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:13.5px;color:var(--mut);font-weight:600}
+.mopts label{display:flex;align-items:center;gap:6px}
+.mopts input[type=color]{width:40px;height:32px;border:0;padding:0;background:none}
+.mopts select{width:auto;padding:4px 8px;font-size:14px}
+.lnk{color:var(--acc);font-weight:700;font-size:13.5px;padding:6px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats div{background:var(--bg2);border-radius:12px;padding:10px}
+.stats b{display:block;font-size:26px;line-height:1.1;font-weight:800}.stats span{color:var(--mut);font-size:12.5px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.quick button{text-align:left;padding:12px;border-radius:14px;background:var(--acc2)}
+.quick b{display:block;color:var(--acc);font-size:16px}.quick span{font-size:12.5px;color:var(--mut)}
+.cgroup{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:6px;margin-top:10px}
+.cgroup>span{font-size:12.5px;color:var(--mut);font-weight:700}
+.chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+.styles{margin-top:10px}
+.catbar{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;font-size:12.5px;color:var(--mut)}
+.catgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card{border-radius:14px;padding:6px 6px 9px;text-align:left;background:var(--bg2);transition:transform .12s}
+.card:hover{transform:translateY(-2px)}
+.card.on{box-shadow:0 0 0 2px var(--acc)}
+.card .ph{display:block;aspect-ratio:1;border-radius:10px;background:radial-gradient(circle at 50% 40%,light-dark(#fff,#2a2e34),light-dark(#e9ebe7,#1b1e22)) ;background-size:cover;margin-bottom:6px;position:relative}
+.card:not(.ready) .ph::after{content:"";position:absolute;inset:40%;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+.card.ready .ph{background-color:light-dark(#f7f7f5,#24272c)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card b{display:block;font-size:13.5px;line-height:1.2;padding:0 3px}.card small{display:block;color:var(--mut);font-size:11.5px;padding:1px 3px 0}
+.more{text-align:center;color:var(--mut);font-size:13px;padding:16px}
+.menuwrap{position:relative}
+#fxPop{position:absolute;right:0;top:44px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 16px;width:340px;z-index:20}
+#fxPop h3{margin:0 0 4px;font-size:17px}
+#fxPop .fld{grid-template-columns:96px minmax(0,1fr) 46px;margin:6px 0}
+#menu{position:absolute;right:0;top:44px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;width:230px;z-index:20}
+#menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;font-weight:600}
+#menu button:hover{background:var(--bg2)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:var(--bg);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.modal h3{margin:0 0 8px;font-size:19px}
+.modal textarea{height:140px;font-family:ui-monospace,monospace;font-size:13px}
+.modal .row{justify-content:flex-end}
+.modal .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (max-width:1100px){body{grid-template-columns:78px minmax(0,1fr) 320px}.hr input{width:80px}.logo span{display:none}}
+@media (max-width:820px){
+  body{grid-template:"top" auto "stage" minmax(0,1fr) "tools" auto / minmax(0,1fr)}
+  header{padding:6px 8px;gap:6px;flex-wrap:wrap;row-gap:6px}
+  header>*{flex:none}
+  .logo{margin-right:auto}
+  header .hscroll{order:9;flex:0 0 100%!important;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  header .hscroll>*{flex:none}
+  #tools{position:relative;z-index:12;background:var(--bg)}
+  #fxPop{position:fixed;left:8px;right:8px;top:auto;bottom:84px;width:auto;max-height:70vh;overflow:auto;z-index:40}
+  #tools{flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--line);padding:4px}
+  #tools button{flex:none;width:70px;font-size:10.5px}
+  #panel{position:fixed;left:0;right:0;bottom:72px;height:46vh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transform:translateY(calc(100% - 52px));transition:transform .25s}
+  body.sheet-open #panel{transform:none}
+  #sheetToggle{display:grid}
+  .phead{padding:10px 14px 8px}
+  #hint{bottom:auto;top:10px;font-size:12.5px}
+  #intro h1{font-size:40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-view="3d">
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2f5bff"/><path d="M7 16.5 16 9l9 7.5V24H7z" fill="#fff"/><path d="M13.5 24v-5h5v5" fill="#2f5bff"/><circle cx="23.5" cy="8.5" r="2.5" fill="#ffd447"/></svg><span>Maison Infinie</span></div>
+  <div class="hscroll" style="flex:1">
+    <div class="seg" id="levels" role="group" aria-label="Niveau"><button data-l="0" aria-pressed="true">Rez-de-chaussée</button><button data-l="1" aria-pressed="false">Étage 1</button><button data-l="2" aria-pressed="false">Étage 2</button><button data-l="3" aria-pressed="false">Étage 3</button></div>
+    <div class="seg" role="group" aria-label="Vue"><button data-view="3d" aria-pressed="true">3D</button><button data-view="plan" aria-pressed="false">Plan</button><button data-view="walk" aria-pressed="false">Visite</button></div>
+    <button class="tg" id="tRoof" aria-pressed="true" title="Afficher les toits">Toits</button>
+    <button class="tg" id="tCut" aria-pressed="false" title="Murs coupés à mi-hauteur">Murs bas</button>
+    <button class="tg" id="tSnap" aria-pressed="true" title="Aimanter à la grille de 25 cm">Aimant</button>
+    <label class="hr" title="Heure du jour"><span id="sunIcon">☀</span><input type="range" id="hour" min="5" max="23.9" step="0.1" value="18" aria-label="Heure"><span id="hourLbl">18h00</span></label>
+  </div>
+  <div class="menuwrap"><button class="tg" id="fxBtn" title="Réglages de l’image" aria-pressed="false">Image</button><div id="fxPop" hidden></div></div>
+  <button class="ib" id="undo" title="Annuler (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="ib" id="redo" title="Rétablir (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <div class="menuwrap"><button class="ib" id="menuBtn" title="Projet"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div id="menu" hidden><button data-a="new">Nouveau terrain vierge</button><button data-a="demo">Recharger la maison exemple</button><button data-a="copy">Copier mon plan</button><button data-a="paste">Coller un plan</button></div></div>
+</header>
+<nav id="tools" aria-label="Outils"></nav>
+<main id="stage">
+  <canvas id="view" tabindex="0"></canvas>
+  <div id="intro"><div><h1>Maison Infinie</h1><p>Construis, meuble, plante. Tout se transforme, rien ne s’épuise.</p></div></div>
+  <div id="hint">Chargement…</div>
+  <div id="dimLabel" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="walkPad"><button data-k="arrowup" aria-label="Avancer">▲</button><button data-k="arrowleft" aria-label="Gauche">◀</button><button data-k="arrowdown" aria-label="Reculer">▼</button><button data-k="arrowright" aria-label="Droite">▶</button></div>
+</main>
+<aside id="panel">
+  <div class="phead"><h2 id="panelTitle">Ta maison</h2><button class="ib" id="sheetToggle" title="Ouvrir / fermer le panneau"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></div>
+  <div id="panelBody"></div>
+</aside>
+<div class="modal" id="confirm" hidden><div><h3>Repartir d’un terrain vierge ?</h3><p class="lead">Ta maison actuelle sera remplacée. Tu peux toujours revenir en arrière avec Annuler.</p><div class="row"><button id="confirmNo">Garder ma maison</button><button id="confirmYes" class="pri">Terrain vierge</button></div></div></div>
+<div class="modal" id="pasteBox" hidden><div><h3>Coller un plan</h3><p class="lead">Colle ici le texte obtenu avec « Copier mon plan ».</p><textarea id="pasteTxt"></textarea><div class="row"><button id="pasteNo">Annuler</button><button id="pasteGo" class="pri">Importer</button></div></div></div>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/RGBELoader.js"></script>
+<script src="lib/CopyShader.js"></script>
+<script src="lib/LuminosityHighPassShader.js"></script>
+<script src="lib/SSAOShader.js"></script>
+<script src="lib/SimplexNoise.js"></script>
+<script src="lib/EffectComposer.js"></script>
+<script src="lib/ShaderPass.js"></script>
+<script src="lib/SSAOPass.js"></script>
+<script src="lib/UnrealBloomPass.js"></script>
+<script src="core.js"></script>
+<script src="post.js"></script>
+<script src="sky_hdr.js"></script>
+<script src="gen.js"></script>
+<script src="build.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>

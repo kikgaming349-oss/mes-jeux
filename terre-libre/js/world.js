@@ -23,6 +23,10 @@ function height(x, z) {
   const mm = smooth(.02, .5, fbm(wx / 3400 + 40, wz / 3400 - 20, 2));
   h += mm * Math.pow(ridge(wx / 900, wz / 900, 5), 1.7) * 210 * smooth(-.25, .15, cont);
   h += fbm(x / 55, z / 55, 2) * 1.1;
+  // relief rocheux de détail : arêtes, éperons et ravines sur les montagnes
+  const rock = mm * smooth(-.15, .25, cont) * smooth(30, 80, h);
+  if (rock > .01) h += (ridge(x / 85 + 3.1, z / 85 - 7.7, 3) - .55) * 22 * rock + fbm(x / 26, z / 26, 2) * 3.5 * rock;
+  h += fbm(x / 170 - 2, z / 170 + 4, 2) * 3.2;
   const rv = Math.abs(fbm(wx / 1600 - 7, wz / 1600 + 3, 3));
   const rw = .028;
   if (rv < rw * 2.2 && h > -3) { const t = smooth(rw * 2.2, rw * .55, rv); h = lerp(h, Math.min(h, -2.6), t * smooth(110, 35, h)) }
@@ -82,8 +86,8 @@ function foliage(mat, amp, trans) {
       transformed.y += sin(uTime * 4.0 + position.x * 3.0 + ip.z) * .02 * uWind * hgt * .1;`);
     sh.fragmentShader = 'uniform vec3 uSunView; uniform vec3 uSunCol;\n' + sh.fragmentShader.replace('#include <output_fragment>', `
       float bl = pow(max(dot(-normalize(vViewPosition), uSunView), 0.0), 5.0);
-      outgoingLight += diffuseColor.rgb * uSunCol * bl * ${trans.toFixed(3)};
-      outgoingLight += diffuseColor.rgb * uSunCol * .08;
+      outgoingLight += diffuseColor.rgb * min(uSunCol, vec3(1.2)) * bl * ${trans.toFixed(3)};
+      outgoingLight += diffuseColor.rgb * uSunCol * .1;
       #include <output_fragment>`);
   };
   return mat;
@@ -101,9 +105,9 @@ function makeMaterials() {
       float st = step(.82, fract(vUv.y * 3.7 + sin(vUv.x * 18.0) * .08)) * step(.3, fract(vUv.x * 5.0 + vUv.y));
       diffuseColor.rgb = mix(vec3(.72,.71,.67) * (0.6 + lum * .6), vec3(.08,.07,.06), st * .85);`);
   };
-  MAT.leaf = foliage(new THREE.MeshStandardMaterial({ map: tex('leaves.png', true, false), alphaTest: .45, side: THREE.DoubleSide, roughness: .8 }), .045, .9);
+  MAT.leaf = foliage(new THREE.MeshStandardMaterial({ map: tex('leaves.png', true, false), alphaTest: .45, side: THREE.DoubleSide, roughness: .65, color: new THREE.Color(1.12, 1.12, 1.05) }), .045, 1.0);
   MAT.needle = foliage(new THREE.MeshStandardMaterial({ map: tex('needles.png', true, false), alphaTest: .4, side: THREE.DoubleSide, roughness: .85 }), .03, .6);
-  MAT.grass = foliage(new THREE.MeshStandardMaterial({ map: tex('grass.png', true, false), alphaTest: .4, side: THREE.DoubleSide, roughness: .9, color: new THREE.Color(.74, .82, .5) }), 3.5, 1.1);
+  MAT.grass = foliage(new THREE.MeshStandardMaterial({ map: tex('grass.png', true, false), alphaTest: .4, side: THREE.DoubleSide, roughness: .85, color: new THREE.Color(.7, .8, .6) }), 3.5, .45);
   MAT.fern = foliage(new THREE.MeshStandardMaterial({ map: tex('fern.png', true, false), alphaTest: .4, side: THREE.DoubleSide, roughness: .85, color: new THREE.Color(.7, .78, .55) }), 2, 1);
   MAT.flower = foliage(new THREE.MeshStandardMaterial({ map: tex('flowers.png', true, false), alphaTest: .4, side: THREE.DoubleSide, roughness: .8 }), 3, .9);
   const rock = tex('rock_boulder_dry_diff.jpg'), rockN = tex('rock_boulder_dry_nor_gl.jpg', false);
@@ -227,7 +231,7 @@ function buildModels() {
   // conifère : étages de branches d'aiguilles tombantes
   function conifer(seed, h, r, tiers, startT, maxL, perTier, droop) {
     const t = new GB(), l = new GB(), rnd = mulberry(seed);
-    trunkGeo(t, rnd(), h, r, .6, .08);
+    trunkGeo(t, rnd(), h * .86, r, .6, .08);
     for (let k = 0; k < tiers; k++) {
       const tt = k / (tiers - 1), y = h * (startT + (1 - startT) * tt * .97);
       const L = maxL * Math.pow(1 - tt, .85) + .5;
@@ -264,7 +268,7 @@ function buildModels() {
     }
     return g.build();
   }
-  MODELS.touffe = tuft('grass', 1.1, .75, 3, 1);
+  MODELS.touffe = tuft('grass', 1.0, .62, 4, 1);
   MODELS.hautesHerbes = tuft('grass', 1.6, 1.5, 4, 2);
   MODELS.fleurs = tuft('flower', .9, .6, 2, 3);
   MODELS.fougere = (() => { const g = new GB(), rnd = mulberry(8); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + rnd() * .4, L = 1.1 + rnd() * .4, d = V3(Math.cos(a), 0, Math.sin(a)), s = V3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(.2); const tip = d.clone().multiplyScalar(L).add(V3(0, .55, 0)), mid = V3(0, .05, 0); g.quad(mid.clone().sub(s), mid.clone().add(s), tip.clone().add(s), tip.clone().sub(s), () => V3(0, 1, 0)) } return g.build() })();
@@ -393,14 +397,14 @@ function oreFor(h, r) {
 function terrainMaterial(far) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0 });
   const T = {
-    tG: tex('grass_ground_diff.jpg'), tF: tex('forest_floor_diff.jpg'), tR: tex('rocky_terrain_02_diff.jpg'), tS: tex('coast_sand_01_diff.jpg'), tN: tex('snow_02_diff.jpg'),
-    nG: tex('grass_ground_nor_gl.jpg', false), nR: tex('rocky_terrain_02_nor_gl.jpg', false)
+    tG: tex('forrest_ground_01_diff.jpg'), tF: tex('forest_ground_04_diff.jpg'), tR: tex('rock_boulder_dry_diff.jpg'), tS: tex('coast_sand_01_diff.jpg'), tN: tex('snow_02_diff.jpg'),
+    nG: tex('forrest_ground_01_nor_gl.jpg', false), nR: tex('rock_boulder_dry_nor_gl.jpg', false)
   };
   m.userData.T = T;
   m.customProgramCacheKey = () => 'terrain' + (far ? 'F' : 'N');
   m.onBeforeCompile = sh => {
     for (const k in T) sh.uniforms[k] = { value: T[k] };
-    sh.uniforms.uTime = U.uTime; sh.uniforms.uWet = U.uWet; sh.uniforms.uPlayer = U.uPlayer; sh.uniforms.uHole = { value: far ? 1 : 0 };
+    sh.uniforms.uTime = U.uTime; sh.uniforms.uWet = U.uWet; sh.uniforms.uPlayer = U.uPlayer; sh.uniforms.uGrassR = U.uGrassR; sh.uniforms.uHole = { value: far ? 1 : 0 };
     sh.uniforms.uHoleR = m.userData.holeR = m.userData.holeR || { value: 300 };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aw; varying vec4 vAw; varying vec3 vWP; varying vec3 vWN; uniform float uHole; uniform float uHoleR; uniform vec3 uPlayer;')
@@ -410,7 +414,7 @@ function terrainMaterial(far) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D tG, tF, tR, tS, tN, nG, nR; uniform float uTime, uWet; varying vec4 vAw; varying vec3 vWP; varying vec3 vWN;
+        uniform sampler2D tG, tF, tR, tS, tN, nG, nR; uniform float uTime, uWet, uGrassR; uniform vec3 uPlayer; varying vec4 vAw; varying vec3 vWP; varying vec3 vWN;
         vec3 tri(sampler2D t, vec3 p, vec3 w, float s){ return texture2D(t, p.zy*s).rgb*w.x + texture2D(t, p.xz*s).rgb*w.y + texture2D(t, p.xy*s).rgb*w.z; }
         vec3 anti(sampler2D t, vec2 p){ vec3 a = texture2D(t, p*.25).rgb; vec3 b = texture2D(t, p*.071 + vec2(.37,.19)).rgb; return mix(a, b, .38); }`)
       .replace('#include <map_fragment>', `
@@ -419,10 +423,12 @@ function terrainMaterial(far) {
         float wF = vAw.x, wR = vAw.y, wS = vAw.z, wSn = vAw.w;
         float wGr = max(0.0, 1.0 - wF - wR - wS - wSn);
         float dist = length(vWP - cameraPosition);
-        vec3 cG = anti(tG, vWP.xz) * vec3(.82, 1.1, .55), cF = mix(anti(tF, vWP.xz * 1.3) * vec3(.55, .5, .42), cG * .8, .3);
-        vec3 cR = tri(tR, vWP, bw, .16) * .6 + tri(tR, vWP, bw, .037) * .4;
+        vec3 cG = anti(tG, vWP.xz * .8) * vec3(.6, .74, .46), cF = mix(anti(tF, vWP.xz * 1.2) * vec3(.62, .58, .5), cG * .6, .4);
+        vec3 cR = (tri(tR, vWP, bw, .22) * .55 + tri(tR, vWP, bw, .051) * .45) * vec3(.92, .9, .88);
         vec3 cS = anti(tS, vWP.xz * 1.4), cN = anti(tN, vWP.xz);
         // mélange « par hauteur » : la roche perce l'herbe
+        float strata = sin(vWP.y * 1.3 + cR.r * 7.0 + sin(vWP.x * .05 + vWP.z * .04) * 3.0) * .5 + .5;
+        cR *= mix(.78, 1.08, strata) * mix(.85, 1.1, texture2D(tR, vWP.xz * .007 + vWP.y * .004).g);
         float hR = dot(cR, vec3(.33)), hG = dot(cG, vec3(.33));
         wR = clamp(wR + (hR - .4) * wR * (1.0 - wR) * 2.5, 0.0, 1.0);
         vec3 col = cG * wGr + cF * wF + cR * wR + cS * wS + cN * wSn;
@@ -430,6 +436,9 @@ function terrainMaterial(far) {
         // variation à grande échelle contre la répétition
         float macro = texture2D(tF, vWP.xz * .0031).g * 1.4 + .3;
         col *= mix(1.0, macro, .35);
+        // sous le tapis d'herbe : sol ombragé et verdi (évite les trous clairs entre les touffes)
+        float gz = (1.0 - smoothstep(uGrassR * .55, uGrassR * .95, length(vWP.xz - uPlayer.xz))) * (1.0 - wR) * (1.0 - wSn) * smoothstep(.9, 2.6, vWP.y);
+        col = mix(col, col * vec3(.42, .55, .3), gz);
         diffuseColor = vec4(col, 1.0);
         // ligne d'écume au bord de l'eau
         float shore = smoothstep(.55, .1, abs(vWP.y - .05 - sin(uTime * .9 + vWP.x * .15 + vWP.z * .11) * .12));
@@ -443,11 +452,14 @@ function terrainMaterial(far) {
         roughnessFactor = mix(roughnessFactor, .55, wSn);`)
       .replace('#include <normal_fragment_maps>', `
         if (dist < 70.0) {
+          vec3 bw = pow(abs(normalize(vWN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
           vec3 ng = texture2D(nG, vWP.xz * .25).xyz * 2.0 - 1.0;
           vec3 nr = texture2D(nR, vWP.xz * .16).xyz * 2.0 - 1.0;
-          vec3 nm = normalize(mix(ng, nr, clamp(wR + wSn * .5, 0.0, 1.0)));
+          vec3 tx = texture2D(nR, vWP.zy * .22).xyz * 2.0 - 1.0, ty = texture2D(nR, vWP.xz * .22).xyz * 2.0 - 1.0, tz = texture2D(nR, vWP.xy * .22).xyz * 2.0 - 1.0;
+          vec3 rockN = vec3(0.0, tx.y, tx.x) * bw.x + vec3(ty.x, 0.0, -ty.y) * bw.y + vec3(tz.x, tz.y, 0.0) * bw.z;
+          float rk = clamp(wR + wSn * .5, 0.0, 1.0);
           float k = (1.0 - smoothstep(30.0, 70.0, dist)) * .8;
-          vec3 wn = normalize(wN + vec3(nm.x, 0.0, -nm.y) * k);
+          vec3 wn = normalize(wN + mix(vec3(ng.x, 0.0, -ng.y), rockN * 1.3, rk) * k);
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
         }`);
   };
@@ -695,7 +707,7 @@ function worldUpdate(px, pz, budget) {
   if (fx !== WORLD.farC[0] || fz !== WORLD.farC[1]) { WORLD.farC = [fx, fz]; buildFar(fx, fz) }
 }
 function buildFar(fx, fz) {
-  const N = 112, step = 40, half = N * step / 2;
+  const N = 160, step = 28, half = N * step / 2;
   const pos = [], col = [], aw = [], idx = [], nor = [];
   const H = new Float32Array((N + 1) * (N + 1));
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) H[j * (N + 1) + i] = height(fx - half + i * step, fz - half + j * step);
@@ -758,6 +770,8 @@ function initGrass(scene, count) {
           transformed.xz += normalize(away + vec2(.001)) * push * .6; transformed.y -= push * .3; }
         #endif
         #include <project_vertex>`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb *= mix(.38, 1.08, smoothstep(.0, .75, vUv.y));`);
     };
     MAT[k].userData.extra = 'grass';
     MAT[k].needsUpdate = true;
@@ -782,7 +796,7 @@ function updateGrass(px, pz, force) {
     const b = biomeOf(h, c.T, c.M, 0);
     if (b === 'neige' || b === 'plage' || b === 'roc') continue;
     const sl = slopeLocal(ch, x, z); if (sl > .35) continue;
-    const dens = b === 'prairie' ? 1 : b === 'savane' ? .9 : b === 'foret' ? .55 : .45;
+    const dens = b === 'prairie' ? 1 : b === 'savane' ? .9 : b === 'foret' ? .8 : .55;
     if (r3 > dens) continue;
     const s = .7 + r1 * .7;
     _q.setFromAxisAngle(_s.set(0, 1, 0), r2 * 6.28);
@@ -792,7 +806,7 @@ function updateGrass(px, pz, force) {
     _m.compose(_p.set(x, h - .04, z), _q, _s.set(s, s * (b === 'savane' ? 1.25 : 1), s));
     g.setMatrixAt(n, _m);
     const dry = smooth(.15, .55, c.T) * smooth(.1, -.3, c.M), cold = smooth(-.15, -.5, c.T), v = .8 + r3 * .3;
-    g.setColorAt(n, _c.setRGB((.82 + dry * .55 - cold * .1) * v, (1 + dry * .05) * v, (.62 - dry * .3) * v));
+    const hue = hash2(Math.floor(x / 7), Math.floor(z / 7)) * .25; g.setColorAt(n, _c.setRGB((.82 + dry * .5 - cold * .1 + hue * .4) * v, (.95 + dry * .05) * v, (.7 - dry * .3) * v));
     n++;
   }
   g.count = n; fl.count = nf; fe.count = nr;
@@ -901,7 +915,7 @@ function makeWater() {
     data.set([(n.x * .5 + .5) * 255, (n.y * .5 + .5) * 255, (n.z * .5 + .5) * 255, 255], (j * S + i) * 4);
   }
   const nt = new THREE.DataTexture(data, S, S); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.needsUpdate = true; nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter;
-  const mat = new THREE.MeshStandardMaterial({ color: 0x0b3a40, roughness: .06, metalness: .0, transparent: true, opacity: .86, normalMap: nt, normalScale: new THREE.Vector2(.35, .35), envMapIntensity: 1.4 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0b3a40, roughness: .1, metalness: .0, transparent: true, opacity: .86, normalMap: nt, normalScale: new THREE.Vector2(.2, .2), envMapIntensity: 1.4 });
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = U.uTime;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPw;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPw = (modelMatrix * vec4(transformed,1.0)).xyz;');
@@ -911,7 +925,7 @@ function makeWater() {
         vec3 n1 = texture2D(normalMap, wuv * .045 + vec2(uTime * .012, uTime * .007)).xyz * 2.0 - 1.0;
         vec3 n2 = texture2D(normalMap, wuv * .11 - vec2(uTime * .018, -uTime * .011)).xyz * 2.0 - 1.0;
         vec3 n3 = texture2D(normalMap, wuv * .6 + vec2(uTime * .05, uTime * .03)).xyz * 2.0 - 1.0;
-        vec3 wn = normalize(vec3(n1.xy * .55 + n2.xy * .35 + n3.xy * .12, 1.0));
+        vec3 wn = normalize(vec3((n1.xy * .55 + n2.xy * .35 + n3.xy * .12) * .32, 1.0));
         float fd = length(vWPw - cameraPosition); wn.xy *= 1.0 - smoothstep(60.0, 400.0, fd) * .7;
         normal = normalize((viewMatrix * vec4(wn.x, wn.z, -wn.y, 0.0)).xyz);`)
       .replace('#include <output_fragment>', `

@@ -3,10 +3,10 @@
 const $ = id => document.getElementById(id);
 const IS_TOUCH = matchMedia('(hover: none)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 const QUAL = {
-  bas: { pr: 1, sh: 1024, R: 3, RO: 2, grass: 2200, gR: 22, bloom: false, rays: false },
-  moyen: { pr: 1.4, sh: 2048, R: 4, RO: 2, grass: 4500, gR: 28, bloom: true, rays: true },
-  haut: { pr: 2, sh: 2048, R: 5, RO: 3, grass: 7500, gR: 34, bloom: true, rays: true },
-  ultra: { pr: 2.6, sh: 4096, R: 6, RO: 3, grass: 11000, gR: 42, bloom: true, rays: true }
+  bas: { pr: 1, sh: 1024, R: 3, RO: 2, grass: 3500, gR: 22, bloom: false, rays: false },
+  moyen: { pr: 1.4, sh: 2048, R: 4, RO: 2, grass: 6000, gR: 28, bloom: true, rays: true },
+  haut: { pr: 2, sh: 2048, R: 5, RO: 3, grass: 12000, gR: 36, bloom: true, rays: true, ao: true },
+  ultra: { pr: 2.6, sh: 4096, R: 6, RO: 3, grass: 18000, gR: 46, bloom: true, rays: true, ao: true }
 };
 let qName = localStorage.getItem('tl-q') || (IS_TOUCH ? 'moyen' : 'haut');
 const Q = QUAL[qName] || QUAL.moyen;
@@ -24,7 +24,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, .15, 7000);
 scene.fog = new THREE.FogExp2(0x9fb4c8, .0011);
 const FX = makeFX(renderer);
-FX.bloom = Q.bloom; FX.rays = Q.rays;
+FX.bloom = Q.bloom; FX.rays = Q.rays; FX.ao = !!Q.ao;
 
 const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true; sun.shadow.mapSize.set(Q.sh, Q.sh);

@@ -59,7 +59,7 @@ addEventListener('resize', resize); resize();
 /* ---------- état du joueur ---------- */
 function newPlayer() {
   return { x: 0, z: 0, y: 0, yaw: 0, hp: 100, food: 90, water: 90, stam: 100, inv: {}, got: {}, tools: {}, owned: {}, wear: {}, weapon: 'poings',
-    dead: {}, fruitT: {}, builds: [], built: {}, builtT: {}, ate: {}, t: .3, spawn: null, flambeau: false, rain: 0, rainT: 0, warmBuff: 0, home: null, seed: WORLD_SEED, v: 1 };
+    dead: {}, fruitT: {}, builds: [], built: {}, builtT: {}, ate: {}, t: .3, spawn: null, flambeau: false, rain: 0, rainT: 0, warmBuff: 0, home: null, seed: WORLD_SEED, look: null, v: 1 };
 }
 let P = newPlayer();
 const inv = k => P.inv[k] || 0;
@@ -740,6 +740,12 @@ function craft(r, n) {
 /* ---------- panneau (sac, fabrication, bâtir, tenue, journal, options) ---------- */
 let tab = 'sac', chip = 'Tout', stationFilter = null, selItem = null;
 function openPanel(t) { if (state !== 'play' && state !== 'panel') return; if (building) exitBuild(); endFish(); tab = t; chip = 'Tout'; state = 'panel'; $('panel').hidden = false; renderPanel() }
+// écran de création : au début d'une partie, puis depuis la Tenue
+function editLook(after) {
+  const prev = state; state = 'creator'; $('title').classList.add('off'); $('hud').classList.add('off'); creInit();
+  const ok = openCreator(H, P.look, L => { if (L) P.look = L; state = prev === 'title' ? 'title' : 'play'; if (after) after(L); else { $('hud').classList.remove('off'); save() } });
+  if (!ok) { state = prev === 'title' ? 'title' : 'play'; if (after) after(null); else $('hud').classList.remove('off') }
+}
 function closePanel() { $('panel').hidden = true; if (state === 'panel') state = 'play'; stationFilter = null; selItem = null }
 $('pclose').onclick = closePanel;
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; chip = 'Tout'; stationFilter = null; selItem = null; renderPanel() });
@@ -784,6 +790,7 @@ function renderPanel() {
   } else if (tab === 'tenue') {
     h += `<div class="slots">${Object.entries(SLOTS).map(([s, n]) => `<div class="slot"><small>${n}</small><div>${P.wear[s] ? WEAR[P.wear[s]].n : '—'}</div></div>`).join('')}<div class="slot"><small>Arme</small><div>${(WEAPONS[P.weapon] || WEAPONS.poings).n}</div></div><div class="slot"><small>Protection</small><div>Armure ${armor()} · Chaleur ${warmth()}</div></div></div>`;
     const wears = Object.keys(P.owned).filter(k => WEAR[k]), weps = Object.keys(P.owned).filter(k => WEAPONS[k]);
+    if (H.real) h += '<div class="opt"><button data-look="1">✎ Modifier l\'apparence</button></div>';
     h += '<h4>Vêtements et armures</h4>' + (wears.length ? '<div class="grid">' + wears.map(k => `<button class="it ${P.wear[WEAR[k].s] === k ? 'sel' : ''}" data-wear="${k}">${outIcon({ k: 'wear', out: k })}<small>${WEAR[k].n}</small></button>`).join('') + '</div>' : '<p style="color:var(--dim)">Fabrique des tenues : chapeau de paille et sandales se font sans atelier.</p>');
     h += '<h4>Armes</h4><div class="grid"><button class="it ' + (P.weapon === 'poings' ? 'sel' : '') + '" data-wep="poings">✊<small>Poings</small></button>' + weps.map(k => `<button class="it ${P.weapon === k ? 'sel' : ''}" data-wep="${k}">${outIcon({ k: 'weapon', out: k })}<small>${WEAPONS[k].n}</small></button>`).join('') + '</div>';
   } else if (tab === 'jour') {
@@ -814,6 +821,7 @@ $('pbody').addEventListener('click', e => {
   if (b.dataset.q) { save(); localStorage.setItem('tl-q', b.dataset.q); location.reload(); return }
   if (b.dataset.cine) { closePanel(); toggleCinema(); return }
   if (b.dataset.save) { save(); toast('Partie sauvegardée', 1.4); return }
+  if (b.dataset.look) { closePanel(); editLook(); return }
   if (b.dataset.reset) { if (confirm('Recommencer une nouvelle partie ? Tout sera perdu.')) { localStorage.removeItem(SAVE_KEY); location.reload() } return }
 });
 
@@ -933,7 +941,7 @@ function update(dt) {
   for (let i = later.length - 1; i >= 0; i--) { later[i][0] -= dt; if (later[i][0] <= 0) { const f = later[i][1]; later.splice(i, 1); f() } }
   if (state === 'play' || state === 'panel' || state === 'map') P.t += dt / DAY;
   if (state === 'play') updPlayer(dt);
-  updCamera(dt);
+  if (state === 'creator') { creCamera(dt, camera, H, pl); H.root.position.copy(pl.pos); H.root.rotation.y = pl.facing; animHuman(H, dt, 0, {}) } else updCamera(dt);
   worldUpdate(pl.pos.x, pl.pos.z, state === 'play' ? 1 : 2);
   updateGrass(pl.pos.x, pl.pos.z);
   U.uPlayer.value.copy(pl.pos);
@@ -1123,8 +1131,9 @@ $('tNew').onclick = () => {
   audioInit();
   if (load() && !confirm('Commencer une nouvelle partie ? La sauvegarde actuelle sera remplacée.')) return;
   P = newPlayer(); const s = findSpawn(); P.home = { x: s.x, z: s.z };
-  placePlayer(s.x, s.z, 0); P.t = .29; cam.yaw = pl.facing; resetWorldState();
-  startIntro();
+  placePlayer(s.x, s.z, 0); cam.yaw = pl.facing; resetWorldState();
+  P.t = .4; P.look = P.look || (H.real && H.real.look) || null;
+  editLook(L => { P.t = .29; startIntro() });
 };
 $('tCont').onclick = () => {
   audioInit(); $('title').classList.add('off'); state = 'play'; $('hud').classList.remove('off');
@@ -1156,6 +1165,8 @@ function resetWorldState() {
 /* ---------- démarrage ---------- */
 async function boot() {
   const saved = load();
+  // le corps réaliste se charge pendant que le monde se forme
+  const avP = (typeof loadAvatarBase === 'function' ? Promise.race([loadAvatarBase(), new Promise((_, r) => setTimeout(() => r(new Error('délai')), 60000))]) : Promise.reject(new Error('absent'))).catch(e => { console.warn('avatar', e); return null });
   let sx, sz;
   if (saved) { P = Object.assign(newPlayer(), saved); sx = P.x; sz = P.z }
   else { const s = findSpawn(); sx = s.x; sz = s.z; P.home = { x: sx, z: sz } }
@@ -1172,6 +1183,8 @@ async function boot() {
   }
   placePlayer(sx, sz, saved ? saved.yaw || 0 : 0);
   if (saved) { pl.pos.y = Math.max(groundAt(sx, sz), buildGround(sx, sz, (saved.y || 0) + .5)) }
+  $('lmsg').textContent = 'Ton survivant prend forme…';
+  if (await avP && avatarAttach(H, P.look || defaultLook('m'))) { if (!P.look) P.look = H.real.look; try { await H.real.ready } catch (e) { console.warn(e) } }
   resetWorldState();
   updateGrass(sx, sz, true);
   TITLECAM = { x: sx, y: pl.pos.y, z: sz };

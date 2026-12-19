@@ -136,6 +136,30 @@ h4{margin:14px 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercas
 #mapv .opt{margin:0}
 #mapv p{margin:0;color:var(--dim);font-size:12px}
 /* écran titre */
+#creator{position:fixed;inset:0;z-index:28;display:flex;pointer-events:none}
+#creator[hidden]{display:none}
+#crView{flex:1;pointer-events:auto;touch-action:none;cursor:grab;position:relative}
+#crView .rot{position:absolute;bottom:calc(18px + var(--sab));left:50%;transform:translateX(-50%);display:flex;gap:10px}
+#crView .rot button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,10,.45);color:#fff;font-size:20px;backdrop-filter:blur(8px)}
+#crPan{pointer-events:auto;width:min(380px,40vw);background:linear-gradient(90deg,rgba(12,14,12,.55),rgba(12,14,12,.86));backdrop-filter:blur(14px);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + var(--sab)) 16px;color:#eee}
+#crPan h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:28px;margin:0 0 8px;letter-spacing:.04em}
+#crTabs{display:flex;gap:6px;margin-bottom:6px}
+#crTabs button,#creator .ch button,#crFoot button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eee;border-radius:999px;padding:8px 13px;font:inherit;font-size:14px}
+#crTabs button.on,#creator .ch button.on{background:#e9e4d6;color:#141410;border-color:#e9e4d6}
+#crBody{flex:1;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+#crBody h4{margin:14px 0 7px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a9a69c;font-weight:600}
+#creator .ch{display:flex;flex-wrap:wrap;gap:6px}
+#creator .sw{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#creator .sw button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.15);padding:0}
+#creator .sw button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+#creator .sl{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px}
+#creator .sl span{width:130px;flex:none;color:#d6d2c6}
+#creator .sl input{flex:1;accent-color:#e9e4d6}
+#creator .note{font-size:12px;color:#a9a69c;margin-top:14px}
+#crFoot{display:flex;gap:8px;padding-top:10px}
+#crFoot #crOk{flex:1;background:#e9e4d6;color:#141410;font-weight:600}
+@media (max-height:500px){#crPan h2{font-size:20px;margin-bottom:4px}#crTabs button,#creator .ch button,#crFoot button{padding:6px 10px;font-size:13px}#creator .sw button{width:26px;height:26px}#crBody h4{margin:9px 0 5px}}
+@media (max-aspect-ratio:23/20){#creator{flex-direction:column}#crPan{width:auto;height:52vh;background:rgba(12,14,12,.84);padding-left:calc(14px + env(safe-area-inset-left))}#crView{flex:1}}
 #title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 20px calc(40px + var(--sab));background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 30%,transparent 55%,rgba(0,0,0,.65));transition:opacity 1.2s}
 #title.off{opacity:0;pointer-events:none}
 #title h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(54px,12vw,110px);margin:0;letter-spacing:.08em;line-height:.9;text-shadow:0 6px 40px rgba(0,0,0,.5);text-align:center}
@@ -209,6 +233,14 @@ body.cinema #bCine{opacity:.45}
 </div>
 <div id="mapv" hidden><canvas id="bigmap" width="360" height="360"></canvas><p id="mapInfo"></p><div class="opt"><button data-z="10">3,6 km</button><button data-z="30" class="on">10 km</button><button data-z="90">32 km</button><button id="mapX">Fermer</button></div></div>
 <div id="dead" hidden><h2>Tu t'es évanoui…</h2><p style="color:#a9a69c;margin:0">Tu te réveilles, affaibli, mais tes affaires sont là.</p><button id="bRevive">Se relever</button></div>
+<div id="creator" hidden>
+  <div id="crView"><div class="rot"><button id="crL">⟲</button><button id="crR">⟳</button></div></div>
+  <div id="crPan"><h2>Ton survivant</h2>
+    <div id="crTabs"><button data-t="corps">Corps</button><button data-t="visage">Visage</button><button data-t="cheveux">Cheveux</button><button data-t="tenue">Tenue</button></div>
+    <div id="crBody"></div>
+    <div id="crFoot"><button id="crRnd">🎲 Aléatoire</button><button id="crX">Annuler</button><button id="crOk">Valider</button></div>
+  </div>
+</div>
 <div id="title" class="off">
   <h1>TERRE LIBRE</h1>
   <div class="sub">Tout ce que tu vois peut devenir ce que tu bâtis.</div>
@@ -222,6 +254,8 @@ body.cinema #bCine{opacity:.45}
 <script src="js/world.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/actors.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="js/avatar.js"></script>
 <script src="js/build.js"></script>
 <script src="js/game.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>

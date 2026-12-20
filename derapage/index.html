@@ -6,10 +6,17 @@
 <meta name="theme-color" content="#0c0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dérapage">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Dérapage</title>
 <style>
+html,body,canvas,#touch,.tb{touch-action:none;overscroll-behavior:none}
+#gCars,#gBody,#pause,#opts,#help,input[type=range]{touch-action:pan-y}
+button,.chip{touch-action:manipulation}
+#inst{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:rgba(20,22,28,.94);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 14px;font-size:14px;max-width:92vw;display:flex;gap:10px;align-items:center}
+#inst b{color:#ffb13b}#inst button{background:none;border:0;color:#fff;font-size:20px;opacity:.7}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0c0d10;color:#eef0f3;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -199,5 +206,23 @@ kbd{background:rgba(255,255,255,.12);border-radius:4px;padding:1px 6px;font-size
 <script src="js/fx.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
+<div id="inst" style="display:none"><span>Pour jouer en <b>appli plein écran</b> sans zoom : touche <b>Partager</b> puis <b>« Sur l'écran d'accueil »</b>, et lance Dérapage depuis l'icône.</span><button id="instX">✕</button></div>
+<script>
+// pas de zoom : pincement, double-tap, gestes Safari
+(function(){
+  const no = e => e.preventDefault();
+  document.addEventListener('gesturestart', no, { passive: false });
+  document.addEventListener('gesturechange', no, { passive: false });
+  document.addEventListener('gestureend', no, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault() }, { passive: false });
+  let last = 0;
+  document.addEventListener('touchend', e => { const t = Date.now(); if (t - last < 350) e.preventDefault(); last = t }, { passive: false });
+  document.addEventListener('dblclick', no, { passive: false });
+  document.addEventListener('contextmenu', no);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  if (ios && !app && !localStorage.getItem('derapage-inst')) { const b = document.getElementById('inst'); b.style.display = 'flex'; document.getElementById('instX').onclick = () => { b.style.display = 'none'; localStorage.setItem('derapage-inst', '1') } }
+})();
+</script>
 </body>
 </html>

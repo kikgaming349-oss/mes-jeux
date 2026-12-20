@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coéquipe">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Coéquipe</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="load"><h1>COÉQUIPE</h1><div class="bar"><i></i></div><p>Trouve ta team</p></div>
+
+<!-- Inscription -->
+<section id="onb" class="hide">
+  <div class="onb-in">
+    <h1 class="logo">COÉQUIPE</h1>
+    <div class="sub">Rencontre des joueurs. Joue ensemble. Sur toutes les plateformes.</div>
+    <div id="onbStep"></div>
+  </div>
+</section>
+
+<!-- Appli -->
+<main id="app" class="hide">
+  <header id="top"><h2 id="title">Découvrir</h2><div id="topAct"></div></header>
+  <div id="view"></div>
+  <nav id="tabs">
+    <button data-t="decouvrir" class="on"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm3.5 6.5l-2 5-5 2 2-5 5-2z"/></svg><span>Découvrir</span></button>
+    <button data-t="commus"><svg viewBox="0 0 24 24"><path d="M8 11a3.5 3.5 0 110-7 3.5 3.5 0 010 7zm8 0a3 3 0 110-6 3 3 0 010 6zM1 20c0-3.5 3-6 7-6s7 2.5 7 6H1zm15 0c0-2-.7-3.7-2-5 .6-.1 1.3-.2 2-.2 3.5 0 7 2 7 5.2h-7z"/></svg><span>Communautés</span></button>
+    <button data-t="messages"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg><span>Messages</span><b id="badge" class="hide"></b></button>
+    <button data-t="profil"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 110-10 5 5 0 010 10zm-9 10c0-5 4-8 9-8s9 3 9 8H3z"/></svg><span>Profil</span></button>
+  </nav>
+</main>
+
+<!-- Fenêtre glissante (profil joueur, discussion, communauté) -->
+<section id="sheet" class="hide"><header><button id="back">‹</button><h3 id="sTitle"></h3><div id="sAct"></div></header><div id="sBody"></div><div id="sFoot"></div></section>
+
+<!-- Appel -->
+<section id="call" class="hide">
+  <div id="remote"><div class="ravatar"></div><div class="rname"></div><div class="rstate">Appel en cours…</div></div>
+  <video id="share" playsinline autoplay muted class="hide"></video>
+  <video id="me" playsinline autoplay muted class="hide"></video>
+  <div id="ctime">00:00</div>
+  <div id="cbar">
+    <button id="cMic" title="Micro"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 003-3V5a3 3 0 10-6 0v7a3 3 0 003 3zm6-3a6 6 0 01-12 0H4a8 8 0 007 7.9V22h2v-2.1A8 8 0 0020 12h-2z"/></svg></button>
+    <button id="cCam" title="Caméra"><svg viewBox="0 0 24 24"><path d="M3 6h12a2 2 0 012 2v2l4-3v10l-4-3v2a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg></button>
+    <button id="cShare" title="Partager l'écran"><svg viewBox="0 0 24 24"><path d="M2 4h20v13H2zM8 21h8v-2H8zM12 7l-4 4h3v3h2v-3h3z"/></svg></button>
+    <button id="cEnd" class="end" title="Raccrocher"><svg viewBox="0 0 24 24"><path d="M12 9c-3 0-6 .8-8.7 2.3-.6.3-.9 1-.7 1.6l.9 2.4c.2.6.9.9 1.5.7l3-1c.5-.2.8-.7.8-1.2v-1.5c2-.6 4.4-.6 6.4 0v1.5c0 .5.3 1 .8 1.2l3 1c.6.2 1.3-.1 1.5-.7l.9-2.4c.2-.6-.1-1.3-.7-1.6C18 9.8 15 9 12 9z"/></svg></button>
+  </div>
+</section>
+
+<div id="modal" class="hide"><div class="mbox"></div></div>
+<div id="toast" class="hide"></div>
+<input type="file" id="file" accept="image/*" class="hide">
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
